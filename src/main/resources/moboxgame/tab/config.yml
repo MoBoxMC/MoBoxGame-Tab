@@ -48,18 +48,26 @@ player-list:
   enabled: true
 
   # 玩家列表名称格式。
-  # 可使用 {player}、{display_name}、{points}、{level}、{vip}、{vip_expiry}、
-  # {lp_prefix}、{lp_suffix}、{lp_group}、{ping}、{server} 等占位符。
-  # 示例：
-  #   "&f{player}"                 只显示玩家名
-  #   "&f{display_name}"           显示服务器显示名
-  #   "&7[{level}] &f{player}"     等级 + 玩家名
-  #   "{lp_prefix}&f{player}"      LuckPerms 前缀 + 玩家名
-  name-format: "&7[{level}] &f{player}"
+  # 可使用 {title_colored}、{player}、{display_name}、{points}、{level}、{vip}、
+  # {vip_expiry}、{lp_prefix}、{lp_suffix}、{lp_group}、{ping}、{server} 等占位符。
+  # {title_colored} 由 MoBoxGame-Title 提供，通常已经自带尾随空格。
+  # Title 未安装或当前头衔不可用时，该占位符回退为空字符串，不会输出 {title_colored}。
+  #
+  # 默认格式：
+  #   "{title_colored}&7[&aLv.{level}&7] &f{player}"
+  #
+  # 1.8 Tab 宽度有限，推荐准备更短的回退格式：
+  #   "&7[&aLv.{level}&7] &f{player}"
+  #   "&f{player}"
+  #   "{lp_prefix}&f{player}"
+  name-format: "{title_colored}&7[&aLv.{level}&7] &f{player}"
 
   # 玩家列表名称最多显示的可见字符数，颜色代码不计数。
-  # 允许范围 1-64，默认 32。1.8 客户端会按自身 Tab 宽度换行或裁切。
-  max-visible-length: 32
+  # 允许范围 1-64，默认 48。
+  # 1.8 Tab 的可用宽度约为 200-220 像素；48 是上限而不是完整显示保证。
+  # 中文、头衔和较长颜色组合会占用更多视觉宽度，裁切时建议改为 32-40，
+  # 或使用上方更短的名称格式。
+  max-visible-length: 48
 
 # 玩家列表排序。
 # 使用服务器主计分板中由本插件创建、带随机前缀的 Team 控制顺序。
@@ -121,6 +129,13 @@ defaults:
   lp_prefix: ""
   lp_suffix: ""
   lp_group: ""
+  # MoBoxGame-Title 未安装时的回退值。
+  # title_colored 必须保持空字符串，避免默认名称出现未知占位符或多余标题。
+  title: ""
+  title_colored: ""
+  title_id: ""
+  title_source: ""
+  title_priority: "-"
   unknown: "?"
 
 # 可选插件接入。

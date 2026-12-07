@@ -165,7 +165,7 @@ public final class PlaceholderService {
         if (current.isPlaceholderApiEnabled()) {
             result = integrations.resolvePlaceholderApi(player,result);
         }
-        result = replaceUnknown(result,current.getDefaults().getUnknown());
+        result = replaceUnknown(result,current.getDefaults());
         return LegacyText.translate(result);
     }
 
@@ -208,11 +208,12 @@ public final class PlaceholderService {
         return buffer.toString();
     }
 
-    private String replaceUnknown(String text,String unknown) {
+    static String replaceUnknown(String text,TabSettings.PlaceholderDefaults defaults) {
         Matcher matcher = BRACE_PLACEHOLDER.matcher(text);
         StringBuffer buffer = new StringBuffer(text.length());
         while (matcher.find()) {
-            matcher.appendReplacement(buffer,Matcher.quoteReplacement(unknown));
+            String key = matcher.group(1).toLowerCase(Locale.ROOT);
+            matcher.appendReplacement(buffer,Matcher.quoteReplacement(defaults.get(key)));
         }
         matcher.appendTail(buffer);
         return buffer.toString();

@@ -101,6 +101,7 @@ public final class TabService {
         TabSettings current = settings;
         List<Player> online = onlinePlayers();
         integrations.refreshPlayers(online);
+        placeholders.refreshProviders();
         if (current.isPlayerNameEnabled()) {
             updatePlayerListNames(online);
         } else {

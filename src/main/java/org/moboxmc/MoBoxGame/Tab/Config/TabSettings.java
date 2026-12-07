@@ -425,6 +425,11 @@ public final class TabSettings {
             put(values,config,"lp_prefix","");
             put(values,config,"lp_suffix","");
             put(values,config,"lp_group","");
+            put(values,config,"title","");
+            put(values,config,"title_colored","");
+            put(values,config,"title_id","");
+            put(values,config,"title_source","");
+            put(values,config,"title_priority","-");
             put(values,config,"unknown","?");
             return new PlaceholderDefaults(values);
         }

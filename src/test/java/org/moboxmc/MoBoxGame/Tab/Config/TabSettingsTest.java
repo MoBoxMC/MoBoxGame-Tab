@@ -31,7 +31,9 @@ public class TabSettingsTest {
         assertEquals(1000,settings.getSortSettings().getPermissionWeights().get(
                 "moboxgame.tab.sort.owner").intValue());
         assertTrue(settings.isPlayerNameEnabled());
-        assertEquals(32,settings.getPlayerNameMaxVisibleLength());
+        assertEquals("{title_colored}&7[&aLv.{level}&7] &f{player}",
+                settings.getPlayerNameFormat());
+        assertEquals(48,settings.getPlayerNameMaxVisibleLength());
         assertTrue(settings.isPlaceholderApiEnabled());
         assertTrue(settings.isLuckPermsEnabled());
     }
@@ -54,6 +56,7 @@ public class TabSettingsTest {
         assertNotNull(defaults.get("vip"));
         assertNotNull(defaults.get("vip_expiry"));
         assertNotNull(defaults.get("tps"));
+        assertEquals("",defaults.get("title_colored"));
         assertEquals("?",defaults.getUnknown());
     }
 

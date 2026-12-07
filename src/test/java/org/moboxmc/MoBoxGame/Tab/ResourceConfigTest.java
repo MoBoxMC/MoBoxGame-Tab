@@ -44,7 +44,11 @@ public class ResourceConfigTest {
 
         assertEquals(1,config.getInt("config-version",-1));
         assertFalse(config.contains("server-id"));
+        assertTrue(config.getString("player-list.name-format","").contains("{title_colored}"));
+        assertTrue(config.getString("player-list.name-format","").contains("Lv.{level}"));
         assertTrue(config.getString("player-list.name-format","").contains("{player}"));
+        assertEquals(48,config.getInt("player-list.max-visible-length",-1));
+        assertEquals("",config.getString("defaults.title_colored","not-empty"));
         assertTrue(config.getStringList("tab.footer-lines").get(0).contains("{ping}"));
         assertTrue(config.getString("defaults.tps","").length() > 0);
         assertFalse(config.contains("password"));

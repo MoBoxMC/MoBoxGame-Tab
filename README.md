@@ -8,10 +8,10 @@ MoBoxGame 系列 Spigot 通用 Tab 列表插件，为大堂服、小游戏服和
 - 默认三行布局：两行标题 + 一行底部；标题和底部均支持最多三行。
 - 兼容 Spigot 1.8.8，并通过 ViaVersion 兼容上游现代客户端。
 - 支持颜色代码、内置占位符与 PlaceholderAPI 变量。
-- 玩家列表名称可通过模板选择玩家名、显示名、等级、点券、VIP、LuckPerms 前缀等来源。
+- 玩家列表名称默认显示 MoBoxGame-Title 头衔与 `Lv.` 等级；Title 缺失时自动隐藏头衔。
 - 支持按玩家名排序、按权限权重排序或关闭排序。
 - 支持 `/tab toggle` 个人显示开关，以及管理员热重载和状态查看。
-- 可选读取 MoBoxGame-Points、MoBoxGame-Level、MoBoxGame-VIP、LuckPerms 与 PlaceholderAPI。
+- 可选读取 MoBoxGame-Title、MoBoxGame-Points、MoBoxGame-Level、MoBoxGame-VIP、LuckPerms 与 PlaceholderAPI。
 - 可选插件缺失或读取失败时使用配置默认值，不影响插件启动。
 - 不需要数据库，不使用 Redis。
 
@@ -22,7 +22,7 @@ MoBoxGame 系列 Spigot 通用 Tab 列表插件，为大堂服、小游戏服和
 - Spigot 或 Paper 1.8.8
 - Java 8
 - 必需插件 `MoBoxGame-Lib-Spigot`
-- 可选插件 `MoBoxGame-Points`、`MoBoxGame-Level`、`MoBoxGame-VIP`、`LuckPerms`、`PlaceholderAPI`
+- 可选插件 `MoBoxGame-Title`、`MoBoxGame-Points`、`MoBoxGame-Level`、`MoBoxGame-VIP`、`LuckPerms`、`PlaceholderAPI`
 
 ### 安装范围
 
@@ -80,7 +80,7 @@ plugins/
 | `tab.footer-lines` | 底部行列表 |
 | `player-list.enabled` | 是否改写玩家列表名称 |
 | `player-list.name-format` | 玩家列表名称模板 |
-| `player-list.max-visible-length` | 名称最多可见字符数，范围 1-64 |
+| `player-list.max-visible-length` | 名称最多可见字符数，范围 1-64，默认 48 |
 | `sort.mode` | `player-name`、`permission` 或 `none` |
 | `sort.default-weight` | 权限排序的默认权重 |
 | `sort.permission-weights` | 权限节点与排序权重 |
@@ -122,6 +122,7 @@ tab:
 
 `player-list.name-format` 可使用：
 
+- `{title_colored}`：MoBoxGame-Title 当前头衔，通常已自带尾随空格
 - `{player}`：玩家名
 - `{display_name}`：服务器显示名
 - `{points}`：点券
@@ -131,20 +132,31 @@ tab:
 - `{lp_suffix}`：LuckPerms 后缀
 - `{lp_group}`：LuckPerms 主组
 
-示例：
+默认格式：
 
 ```yaml
 player-list:
   enabled: true
-  name-format: "&7[{level}] &f{player}"
+  name-format: "{title_colored}&7[&aLv.{level}&7] &f{player}"
+  max-visible-length: 48
+```
+
+`{title_colored}` 未安装 Title 或当前头衔不可用时回退为空字符串，不会显示原占位符。名称仍会保留 `Lv.` 和玩家名。
+
+`48` 是兼容上限，不代表 1.8 Tab 一定能完整显示。生产环境通常推荐 `40`；头衔较长时推荐 `32`。
+
+1.8 Tab 宽度有限。若完整头衔导致名称被裁切，建议缩短：
+
+```yaml
+player-list:
+  name-format: "&7[&aLv.{level}&7] &f{player}"
   max-visible-length: 32
 ```
 
 ```yaml
 player-list:
-  enabled: true
-  name-format: "{lp_prefix}&f{player}"
-  max-visible-length: 32
+  name-format: "&f{player}"
+  max-visible-length: 24
 ```
 
 ### 排序
@@ -173,6 +185,11 @@ sort:
 | --- | --- |
 | `{player}` | 玩家名 |
 | `{display_name}` | 玩家显示名 |
+| `{title_colored}` | MoBoxGame-Title 彩色头衔；不可用时为空 |
+| `{title}` | MoBoxGame-Title 无颜色头衔；不可用时为空 |
+| `{title_id}` | 当前头衔 ID；不可用时为空 |
+| `{title_source}` | 当前头衔来源；不可用时为空 |
+| `{title_priority}` | 当前头衔优先级；不可用时为 `-` |
 | `{online}` | 当前服务器在线人数 |
 | `{max_players}` | 当前服务器最大人数 |
 | `{server}` | MoBoxGame-Lib 的 `server-id` |
@@ -206,6 +223,7 @@ defaults:
   vip: "普通玩家"
   vip_expiry: "-"
   tps: "-"
+  title_colored: ""
   unknown: "?"
 ```
 
@@ -219,6 +237,7 @@ defaults:
 
 | 占位符 | 可选插件 |
 | --- | --- |
+| `{title_colored}`、`{title}`、`{title_id}`、`{title_source}`、`{title_priority}` | MoBoxGame-Title |
 | `{points}` | MoBoxGame-Points |
 | `{level}` | MoBoxGame-Level |
 | `{vip}`、`{vip_expiry}` | MoBoxGame-VIP |
@@ -260,7 +279,7 @@ defaults:
 - 编译与运行基线：Java 8。
 - 支持 Paper 1.8.8。
 - 客户端版本由 ViaVersion、ViaBackwards 和目标服务器共同决定。
-- 可选安装 MoBoxGame-Points、MoBoxGame-Level、MoBoxGame-VIP、LuckPerms、PlaceholderAPI。
+- 可选安装 MoBoxGame-Title、MoBoxGame-Points、MoBoxGame-Level、MoBoxGame-VIP、LuckPerms、PlaceholderAPI。
 - 不需要 MySQL，不使用 Redis。
 
 ## 常见问题
@@ -274,6 +293,9 @@ defaults:
 3. 玩家是否执行过 `/tab toggle` 关闭了显示。
 4. 控制台是否有数据包、配置读取或 Team 冲突错误。
 
+### `{title_colored}` 为空
+
+确认 `MoBoxGame-Title` 已安装并启用，玩家已经选择或获得当前头衔，然后执行 `/tab reload` 或等待下一次刷新。Title 缺失时该占位符回退为空字符串属于正常行为。
 ### `{points}`、`{level}` 或 `{vip}` 一直显示默认值
 
 确认对应插件已安装并启用，且 API 已经完成初始化。执行 `/tab status` 查看接入状态。
