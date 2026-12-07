@@ -1,0 +1,36 @@
+name: MoBoxGame-Tab
+main: org.moboxmc.MoBoxGame.Tab.MoBoxGameTab
+version: 0.1.0
+author: MoBoxMC
+description: MoBoxGame Spigot 通用 Tab 列表插件
+website: https://github.com/MoBoxMC/MoBoxGame-Tab
+load: POSTWORLD
+depend: [MoBoxGame-Lib]
+softdepend: [MoBoxGame-Points, MoBoxGame-Level, MoBoxGame-VIP, LuckPerms, PlaceholderAPI, ViaVersion]
+
+commands:
+  tab:
+    description: 切换或管理 Tab 列表
+    usage: /tab <toggle|reload|status>
+    aliases: [tablist]
+
+permissions:
+  moboxgame.tab.use:
+    description: 允许玩家切换自己的 Tab 列表显示
+    default: true
+  moboxgame.tab.admin:
+    description: 允许使用 Tab 列表全部管理命令
+    default: op
+    children:
+      moboxgame.tab.admin.reload: true
+      moboxgame.tab.admin.status: true
+      moboxgame.tab.admin.toggle: true
+  moboxgame.tab.admin.reload:
+    description: 允许重载 Tab 配置与消息
+    default: op
+  moboxgame.tab.admin.status:
+    description: 允许查看 Tab 运行状态
+    default: op
+  moboxgame.tab.admin.toggle:
+    description: 允许管理员切换指定玩家的 Tab 显示
+    default: op

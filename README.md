@@ -1,0 +1,301 @@
+# MoBoxGame-Tab
+
+MoBoxGame 系列 Spigot 通用 Tab 列表插件，为大堂服、小游戏服和生存服提供可配置的标题、底部、玩家列表名称与排序。
+
+## 功能
+
+- 标题与底部全部由配置维护，默认每 20 tick 刷新一次。
+- 默认三行布局：两行标题 + 一行底部；标题和底部均支持最多三行。
+- 兼容 Spigot 1.8.8，并通过 ViaVersion 兼容上游现代客户端。
+- 支持颜色代码、内置占位符与 PlaceholderAPI 变量。
+- 玩家列表名称可通过模板选择玩家名、显示名、等级、点券、VIP、LuckPerms 前缀等来源。
+- 支持按玩家名排序、按权限权重排序或关闭排序。
+- 支持 `/tab toggle` 个人显示开关，以及管理员热重载和状态查看。
+- 可选读取 MoBoxGame-Points、MoBoxGame-Level、MoBoxGame-VIP、LuckPerms 与 PlaceholderAPI。
+- 可选插件缺失或读取失败时使用配置默认值，不影响插件启动。
+- 不需要数据库，不使用 Redis。
+
+## 安装
+
+### 环境要求
+
+- Spigot 或 Paper 1.8.8
+- Java 8
+- 必需插件 `MoBoxGame-Lib-Spigot`
+- 可选插件 `MoBoxGame-Points`、`MoBoxGame-Level`、`MoBoxGame-VIP`、`LuckPerms`、`PlaceholderAPI`
+
+### 安装范围
+
+MoBoxGame-Tab 只安装在大堂服及大厅以下的后端服务器，例如：
+
+- Lobby
+- Hunter
+- DeathSwap
+- BedWars
+- 生存服
+
+不要安装在 Login 服或 BungeeCord 代理端。
+
+### 安装步骤
+
+1. 将 `MoBoxGame-Lib-Spigot-*.jar` 和 `MoBoxGame-Tab.jar` 放入服务器 `plugins/` 目录。
+2. 启动一次服务器。
+3. 在 `plugins/MoBoxGame-Lib/config.yml` 设置当前服务器的 `server-id`，例如 `lobby-01`、`hunter-01`。
+4. 编辑 `plugins/MoBoxGame-Tab/config.yml` 的标题、底部、玩家名称与可选插件设置。
+5. 执行 `/tab reload`，或重启服务器。
+
+```text
+plugins/
+├─ MoBoxGame-Lib-Spigot-*.jar
+├─ MoBoxGame-Tab.jar
+├─ MoBoxGame-Tab/
+│  ├─ config.yml
+│  └─ messages.yml
+└─ MoBoxGame-Lib/
+   └─ config.yml
+```
+
+`MoBoxGame-Lib` 是必需依赖，缺少时 MoBoxGame-Tab 不会启用。
+
+## 配置
+
+首次启动会在 `plugins/MoBoxGame-Tab/` 生成：
+
+- `config.yml`
+- `messages.yml`
+
+配置文件带完整中文注释。升级插件时只在文件不存在时重新生成，不会覆盖已有配置，也不会删除自定义键。
+
+### 主要配置
+
+| 配置 | 说明 |
+| --- | --- |
+| `config-version` | 配置结构版本，当前为 1 |
+| `tab.default-enabled` | 玩家首次进入时是否默认显示自定义 Tab |
+| `tab.update-interval-ticks` | 刷新周期，默认 20 tick，即 1 秒 |
+| `tab.blank-line` | 空行占位内容，默认一个空格 |
+| `tab.max-header-lines` | 标题最多行数，范围 1-3 |
+| `tab.max-footer-lines` | 底部最多行数，范围 1-3 |
+| `tab.header-lines` | 标题行列表 |
+| `tab.footer-lines` | 底部行列表 |
+| `player-list.enabled` | 是否改写玩家列表名称 |
+| `player-list.name-format` | 玩家列表名称模板 |
+| `player-list.max-visible-length` | 名称最多可见字符数，范围 1-64 |
+| `sort.mode` | `player-name`、`permission` 或 `none` |
+| `sort.default-weight` | 权限排序的默认权重 |
+| `sort.permission-weights` | 权限节点与排序权重 |
+| `format` | 时间、日期、VIP 到期时间、点券和 TPS 格式 |
+| `defaults` | 未知或不可用占位符的回退值 |
+| `integrations` | 点券、等级、VIP、LuckPerms 与 PlaceholderAPI 开关 |
+
+### 三行与多行布局
+
+默认配置就是三行布局：
+
+```yaml
+tab:
+  header-lines:
+    - "&b&lMoBoxGame &f{server}"
+    - "&7在线 &f{online}&7/&f{max_players} &8| &7TPS &f{tps}"
+  footer-lines:
+    - "&8{date} &7{time} &8| &7延迟 &f{ping}ms"
+```
+
+也可以把标题或底部分别扩展为多行：
+
+```yaml
+tab:
+  max-header-lines: 3
+  max-footer-lines: 3
+  header-lines:
+    - "&b&lMoBoxGame"
+    - "&f{server}"
+    - "&7在线 &f{online}&7/&f{max_players}"
+  footer-lines:
+    - "&7等级 &f{level} &8| &7点券 &f{points}"
+    - "&8{date} &7{time}"
+```
+
+空字符串行会替换为 `tab.blank-line`。
+
+### 玩家列表名称
+
+`player-list.name-format` 可使用：
+
+- `{player}`：玩家名
+- `{display_name}`：服务器显示名
+- `{points}`：点券
+- `{level}`：等级
+- `{vip}`：VIP 名称
+- `{lp_prefix}`：LuckPerms 前缀
+- `{lp_suffix}`：LuckPerms 后缀
+- `{lp_group}`：LuckPerms 主组
+
+示例：
+
+```yaml
+player-list:
+  enabled: true
+  name-format: "&7[{level}] &f{player}"
+  max-visible-length: 32
+```
+
+```yaml
+player-list:
+  enabled: true
+  name-format: "{lp_prefix}&f{player}"
+  max-visible-length: 32
+```
+
+### 排序
+
+```yaml
+sort:
+  mode: permission
+  default-weight: 0
+  permission-weights:
+    moboxgame.tab.sort.owner: 1000
+    moboxgame.tab.sort.admin: 900
+    moboxgame.tab.sort.vip: 500
+```
+
+- `player-name`：按玩家名升序。
+- `permission`：按权限权重从高到低，同权重按玩家名升序。
+- `none`：不排序，并清理本插件创建的排序 Team。
+
+`sort.permission-weights` 中的节点由 LuckPerms 授予即可，不要求出现在 `plugin.yml`。
+
+## 占位符
+
+### 内置占位符
+
+| 占位符 | 内容 |
+| --- | --- |
+| `{player}` | 玩家名 |
+| `{display_name}` | 玩家显示名 |
+| `{online}` | 当前服务器在线人数 |
+| `{max_players}` | 当前服务器最大人数 |
+| `{server}` | MoBoxGame-Lib 的 `server-id` |
+| `{ping}` | 玩家延迟 |
+| `{time}` | 当前时间 |
+| `{date}` | 当前日期 |
+| `{points}` | 点券 |
+| `{level}` | 玩家等级 |
+| `{vip}` | 当前 VIP 名称；无 VIP 时显示 `defaults.vip` |
+| `{vip_expiry}` | VIP 到期时间；无 VIP 时显示 `defaults.vip_expiry` |
+| `{tps}` | 最近一分钟 TPS |
+| `{lp_prefix}` | LuckPerms 前缀 |
+| `{lp_suffix}` | LuckPerms 后缀 |
+| `{lp_group}` | LuckPerms 主组 |
+
+颜色代码使用 `&`，例如 `&b`、`&l`、`&r`。
+
+### 默认值与失败回退
+
+`defaults` 中的值用于：
+
+- 可选插件未安装
+- 异步读取尚未完成
+- API 读取失败
+- 遇到未知占位符
+
+```yaml
+defaults:
+  points: "-"
+  level: "-"
+  vip: "普通玩家"
+  vip_expiry: "-"
+  tps: "-"
+  unknown: "?"
+```
+
+### PlaceholderAPI
+
+安装 PlaceholderAPI 后，可直接在标题、底部和玩家名称中使用 `%placeholder%` 变量。
+
+未安装 PlaceholderAPI 时，`%placeholder%` 会原样保留，插件仍可正常启动。
+
+### 可选插件
+
+| 占位符 | 可选插件 |
+| --- | --- |
+| `{points}` | MoBoxGame-Points |
+| `{level}` | MoBoxGame-Level |
+| `{vip}`、`{vip_expiry}` | MoBoxGame-VIP |
+| `{lp_prefix}`、`{lp_suffix}`、`{lp_group}` | LuckPerms |
+| `%placeholder%` | PlaceholderAPI |
+
+插件已安装但 API 尚未就绪或读取失败时，会显示 `defaults` 中对应回退值。
+
+## 命令
+
+| 命令 | 说明 |
+| --- | --- |
+| `/tab` | 查看可用命令 |
+| `/tab help` | 查看可用命令 |
+| `/tab toggle` | 开启或关闭自己的 Tab 显示 |
+| `/tab toggle <玩家>` | 管理员开启或关闭指定玩家的 Tab 显示 |
+| `/tab reload` | 重载配置与消息 |
+| `/tab status` | 查看刷新周期、显示人数和可选服务状态 |
+
+`/tablist` 是 `/tab` 的别名。
+
+个人显示开关只在本次在线期间保存，玩家重新登录后恢复 `tab.default-enabled`。
+
+## 权限
+
+| 权限 | 默认 | 说明 |
+| --- | --- | --- |
+| `moboxgame.tab.use` | 所有玩家 | 允许切换自己的 Tab 显示 |
+| `moboxgame.tab.admin` | OP | 允许使用全部管理命令 |
+| `moboxgame.tab.admin.reload` | OP | 允许执行 `/tab reload` |
+| `moboxgame.tab.admin.status` | OP | 允许执行 `/tab status` |
+| `moboxgame.tab.admin.toggle` | OP | 允许切换指定玩家的 Tab 显示 |
+
+权限建议通过 LuckPerms 统一维护。
+
+## 兼容性
+
+- 服务端基线：Spigot 1.8.8。
+- 编译与运行基线：Java 8。
+- 支持 Paper 1.8.8。
+- 客户端版本由 ViaVersion、ViaBackwards 和目标服务器共同决定。
+- 可选安装 MoBoxGame-Points、MoBoxGame-Level、MoBoxGame-VIP、LuckPerms、PlaceholderAPI。
+- 不需要 MySQL，不使用 Redis。
+
+## 常见问题
+
+### Tab 没有显示
+
+依次检查：
+
+1. `MoBoxGame-Lib` 是否已安装并启用。
+2. `plugins/MoBoxGame-Lib/config.yml` 中的 `server-id` 是否正确。
+3. 玩家是否执行过 `/tab toggle` 关闭了显示。
+4. 控制台是否有数据包、配置读取或 Team 冲突错误。
+
+### `{points}`、`{level}` 或 `{vip}` 一直显示默认值
+
+确认对应插件已安装并启用，且 API 已经完成初始化。执行 `/tab status` 查看接入状态。
+
+### `%placeholder%` 没有替换
+
+确认 PlaceholderAPI 已安装并启用，且对应变量已经注册。未安装时保留原样是正常行为。
+
+### 玩家顺序没有变化
+
+确认 `sort.mode` 不是 `none`。使用 `permission` 模式时，还需要确认玩家已经通过 LuckPerms 获得 `sort.permission-weights` 中配置的权限节点。
+
+### 和其他 Tab 插件冲突
+
+其他 Tab 插件也会修改玩家名称、玩家信息或排序 Team。请只保留一个负责 Tab 名称与排序的插件，避免互相覆盖。
+
+### 修改配置后没有立即生效
+
+执行：
+
+```text
+/tab reload
+```
+
+配置版本、标题、底部、名称模板、排序和可选服务设置都可以热重载。配置版本高于插件支持的版本时，本次重载会失败并保留上一份可用配置。

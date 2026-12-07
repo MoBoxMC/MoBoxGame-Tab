@@ -1,0 +1,48 @@
+# MoBoxGame-Tab 默认消息模板
+# 支持 & 颜色代码和 {name} 命名占位符。
+# 本文件首次启动时释放，后续不会覆盖已有文件。
+
+# 统一消息前缀。
+prefix: "&b[MoBoxGame] &r"
+
+# 通用消息。
+general:
+  no-permission: "&c你没有执行这个操作的权限"
+  player-only: "&c这个命令只能由玩家执行"
+  player-not-found: "&c找不到在线玩家：{player}"
+  unknown-command: "&c未知命令，请使用 /{command} help 查看帮助"
+  internal-error: "&c发生内部错误，请联系管理员"
+
+# 命令帮助。
+command:
+  help-header: "&b[MoBoxGame] &r&7Tab 命令"
+  help-toggle-self: "&e/tab toggle &7- 开启或关闭自己的 Tab 显示"
+  help-toggle-admin: "&e/tab toggle <玩家> &7- 开启或关闭指定玩家的 Tab 显示"
+  help-admin-reload: "&e/tab reload &7- 重载配置与消息"
+  help-admin-status: "&e/tab status &7- 查看运行状态"
+  toggle-on: "&a已开启你的 Tab 显示"
+  toggle-off: "&e已关闭你的 Tab 显示"
+  toggle-other-on: "&a已开启玩家 &f{player}&a 的 Tab 显示"
+  toggle-other-off: "&e已关闭玩家 &f{player}&e 的 Tab 显示"
+
+# 管理命令。
+admin:
+  reload-success: "&aTab 配置与消息已重新加载"
+  reload-failed: "&cTab 配置重载失败，请检查控制台日志"
+  status:
+    - "&b[MoBoxGame] &r&7Tab 状态"
+    - "&7服务器：&f{server}"
+    - "&7刷新周期：&f{interval} tick"
+    - "&7显示玩家：&f{enabled}&7/&f{online}"
+    - "&7标题行数：&f{header_lines}&7，底部行数：&f{footer_lines}"
+    - "&7排序模式：&f{sort}"
+    - "&7玩家名称：&f{name_enabled}"
+    - "&7Points：&f{points}&7，Level：&f{level}&7，VIP：&f{vip}"
+    - "&7LuckPerms：&f{luckperms}&7，PlaceholderAPI：&f{papi}"
+
+# 可选服务状态。
+integration:
+  connected: "&a已连接"
+  missing: "&7未安装"
+  unavailable: "&c不可用"
+  disabled: "&7已关闭"
