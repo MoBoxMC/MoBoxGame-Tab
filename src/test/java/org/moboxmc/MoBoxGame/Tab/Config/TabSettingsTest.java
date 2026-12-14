@@ -19,21 +19,21 @@ import static org.junit.Assert.assertTrue;
  */
 public class TabSettingsTest {
     @Test
-    public void defaultConfigLoadsThreeLineLayout() throws Exception {
+    public void defaultConfigLoadsCompactLayout() throws Exception {
         TabSettings settings = TabSettings.load(config("moboxgame/tab/config.yml"));
 
         assertEquals(1,settings.getConfigVersion());
         assertTrue(settings.isDefaultEnabled());
         assertEquals(20,settings.getUpdateIntervalTicks());
-        assertEquals(2,settings.getHeaderLines().size());
+        assertEquals(1,settings.getHeaderLines().size());
         assertEquals(1,settings.getFooterLines().size());
         assertEquals(TabSettings.SortMode.PERMISSION,settings.getSortSettings().getMode());
         assertEquals(1000,settings.getSortSettings().getPermissionWeights().get(
                 "moboxgame.tab.sort.owner").intValue());
         assertTrue(settings.isPlayerNameEnabled());
-        assertEquals("{title_colored}&7[&aLv.{level}&7] &f{player}",
+        assertEquals("{title_colored}&7[&aLv.{level}&7] &f{player} &8| &7{ping}ms &8| &7在线 {online}",
                 settings.getPlayerNameFormat());
-        assertEquals(48,settings.getPlayerNameMaxVisibleLength());
+        assertEquals(40,settings.getPlayerNameMaxVisibleLength());
         assertTrue(settings.isPlaceholderApiEnabled());
         assertTrue(settings.isLuckPermsEnabled());
     }
@@ -85,13 +85,13 @@ public class TabSettingsTest {
     public void configuredLinesAreCappedByLimit() throws Exception {
         String source = read("moboxgame/tab/config.yml")
                 .replace("max-header-lines: 3","max-header-lines: 1")
-                .replace("    - \"&7在线 &f{online}&7/&f{max_players} &8| &7TPS &f{tps}\"","")
-                .replace("    - \"&8{date} &7{time} &8| &7延迟 &f{ping}ms\"","    - \"&8{date} &7{time}\"");
+                .replace("max-footer-lines: 3","max-footer-lines: 1");
         TabSettings settings = TabSettings.load(tempConfig(source));
 
         assertEquals(1,settings.getHeaderLines().size());
         assertEquals(1,settings.getFooterLines().size());
-        assertFalse(settings.getHeaderLines().get(0).isEmpty());
+        assertEquals("&b&lMoBoxGame",settings.getHeaderLines().get(0));
+        assertEquals("&7欢迎来到 MoBoxGame",settings.getFooterLines().get(0));
     }
 
     private YamlConfig config(String resource) throws Exception {

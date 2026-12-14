@@ -44,12 +44,23 @@ public class ResourceConfigTest {
 
         assertEquals(1,config.getInt("config-version",-1));
         assertFalse(config.contains("server-id"));
-        assertTrue(config.getString("player-list.name-format","").contains("{title_colored}"));
-        assertTrue(config.getString("player-list.name-format","").contains("Lv.{level}"));
-        assertTrue(config.getString("player-list.name-format","").contains("{player}"));
-        assertEquals(48,config.getInt("player-list.max-visible-length",-1));
+        assertEquals("{title_colored}&7[&aLv.{level}&7] &f{player} &8| &7{ping}ms &8| &7在线 {online}",
+                config.getString("player-list.name-format",""));
+        assertEquals(40,config.getInt("player-list.max-visible-length",-1));
         assertEquals("",config.getString("defaults.title_colored","not-empty"));
-        assertTrue(config.getStringList("tab.footer-lines").get(0).contains("{ping}"));
+        assertEquals("&b&lMoBoxGame",config.getStringList("tab.header-lines").get(0));
+        assertEquals("&7欢迎来到 MoBoxGame",config.getStringList("tab.footer-lines").get(0));
+        String defaultTabText = String.join(" ",config.getStringList("tab.header-lines"))
+                + " " + String.join(" ",config.getStringList("tab.footer-lines"));
+        assertFalse(defaultTabText.contains("{server}"));
+        assertFalse(defaultTabText.contains("{online}"));
+        assertFalse(defaultTabText.contains("{max_players}"));
+        assertFalse(defaultTabText.contains("{tps}"));
+        assertFalse(defaultTabText.contains("{points}"));
+        assertFalse(defaultTabText.contains("{vip}"));
+        assertFalse(defaultTabText.contains("{date}"));
+        assertFalse(defaultTabText.contains("{time}"));
+        assertFalse(defaultTabText.contains("{ping}"));
         assertTrue(config.getString("defaults.tps","").length() > 0);
         assertFalse(config.contains("password"));
         assertFalse(config.contains("token"));

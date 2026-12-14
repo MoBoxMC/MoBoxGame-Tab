@@ -5,10 +5,10 @@ MoBoxGame 系列 Spigot 通用 Tab 列表插件，为大堂服、小游戏服和
 ## 功能
 
 - 标题与底部全部由配置维护，默认每 20 tick 刷新一次。
-- 默认三行布局：两行标题 + 一行底部；标题和底部均支持最多三行。
+- 默认精简两行布局：一行静态标题 + 一行静态欢迎语。
 - 兼容 Spigot 1.8.8，并通过 ViaVersion 兼容上游现代客户端。
 - 支持颜色代码、内置占位符与 PlaceholderAPI 变量。
-- 玩家列表名称默认显示 MoBoxGame-Title 头衔与 `Lv.` 等级；Title 缺失时自动隐藏头衔。
+- 玩家列表名称默认显示头衔、`Lv.`、玩家名、延迟和在线人数；Title 缺失时自动隐藏头衔。
 - 支持按玩家名排序、按权限权重排序或关闭排序。
 - 支持 `/tab toggle` 个人显示开关，以及管理员热重载和状态查看。
 - 可选读取 MoBoxGame-Title、MoBoxGame-Points、MoBoxGame-Level、MoBoxGame-VIP、LuckPerms 与 PlaceholderAPI。
@@ -80,7 +80,7 @@ plugins/
 | `tab.footer-lines` | 底部行列表 |
 | `player-list.enabled` | 是否改写玩家列表名称 |
 | `player-list.name-format` | 玩家列表名称模板 |
-| `player-list.max-visible-length` | 名称最多可见字符数，范围 1-64，默认 48 |
+| `player-list.max-visible-length` | 名称最多可见字符数，范围 1-64，默认 40 |
 | `sort.mode` | `player-name`、`permission` 或 `none` |
 | `sort.default-weight` | 权限排序的默认权重 |
 | `sort.permission-weights` | 权限节点与排序权重 |
@@ -88,20 +88,21 @@ plugins/
 | `defaults` | 未知或不可用占位符的回退值 |
 | `integrations` | 点券、等级、VIP、LuckPerms 与 PlaceholderAPI 开关 |
 
-### 三行与多行布局
+### 精简与多行布局
 
-默认配置就是三行布局：
+默认配置使用一行静态标题和一行静态欢迎语：
 
 ```yaml
 tab:
   header-lines:
-    - "&b&lMoBoxGame &f{server}"
-    - "&7在线 &f{online}&7/&f{max_players} &8| &7TPS &f{tps}"
+    - "&b&lMoBoxGame"
   footer-lines:
-    - "&8{date} &7{time} &8| &7延迟 &f{ping}ms"
+    - "&7欢迎来到 MoBoxGame"
 ```
 
-也可以把标题或底部分别扩展为多行：
+默认标题和底部不显示服务器名、大厅编号、TPS、点券、VIP、日期或延迟。延迟与在线人数统一放在玩家列表名称行。
+
+需要多行时仍可扩展，但建议保持简短：
 
 ```yaml
 tab:
@@ -109,14 +110,12 @@ tab:
   max-footer-lines: 3
   header-lines:
     - "&b&lMoBoxGame"
-    - "&f{server}"
-    - "&7在线 &f{online}&7/&f{max_players}"
+    - "&f欢迎"
   footer-lines:
-    - "&7等级 &f{level} &8| &7点券 &f{points}"
-    - "&8{date} &7{time}"
+    - "&7祝您游戏愉快"
 ```
 
-空字符串行会替换为 `tab.blank-line`。
+空字符串行会替换为 `tab.blank-line`。`{server}`、`{tps}`、`{points}`、`{vip}` 等占位符仍然支持，只是默认布局不再使用。
 
 ### 玩家列表名称
 
@@ -137,13 +136,13 @@ tab:
 ```yaml
 player-list:
   enabled: true
-  name-format: "{title_colored}&7[&aLv.{level}&7] &f{player}"
-  max-visible-length: 48
+  name-format: "{title_colored}&7[&aLv.{level}&7] &f{player} &8| &7{ping}ms &8| &7在线 {online}"
+  max-visible-length: 40
 ```
 
-`{title_colored}` 未安装 Title 或当前头衔不可用时回退为空字符串，不会显示原占位符。名称仍会保留 `Lv.` 和玩家名。
+`{title_colored}` 未安装 Title 或当前头衔不可用时回退为空字符串，不会显示原占位符。名称仍会保留 `Lv.`、玩家名、延迟和在线人数。
 
-`48` 是兼容上限，不代表 1.8 Tab 一定能完整显示。生产环境通常推荐 `40`；头衔较长时推荐 `32`。
+`40` 按 1.8 Tab 单列可用宽度设置，能覆盖常见玩家名与短头衔。中文头衔较长或玩家名接近 16 字符时仍可能被裁切，建议改用更短格式或把上限降到 `32`。
 
 1.8 Tab 宽度有限。若完整头衔导致名称被裁切，建议缩短：
 
