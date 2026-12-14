@@ -437,6 +437,9 @@ public final class TabSettings {
             put(values,config,"lp_prefix","");
             put(values,config,"lp_suffix","");
             put(values,config,"lp_group","");
+            put(values,config,"role","");
+            put(values,config,"role_colored","");
+            put(values,config,"role_id","");
             put(values,config,"title","");
             put(values,config,"title_colored","");
             put(values,config,"title_id","");

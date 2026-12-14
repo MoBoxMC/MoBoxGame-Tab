@@ -61,6 +61,9 @@ public class TabSettingsTest {
         assertNotNull(defaults.get("vip"));
         assertNotNull(defaults.get("vip_expiry"));
         assertNotNull(defaults.get("tps"));
+        assertEquals("",defaults.get("role"));
+        assertEquals("",defaults.get("role_colored"));
+        assertEquals("",defaults.get("role_id"));
         assertEquals("",defaults.get("title_colored"));
         assertEquals("?",defaults.getUnknown());
     }

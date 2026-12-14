@@ -54,6 +54,7 @@ player-list:
   # 玩家列表名称格式。
   # 可使用 {title_colored}、{player}、{display_name}、{points}、{level}、{vip}、
   # {vip_expiry}、{lp_prefix}、{lp_suffix}、{lp_group}、{ping}、{server} 等占位符。
+  # Hunter 与后续小游戏还可使用公开保留占位符 {role}、{role_colored}、{role_id}。
   # {title_colored} 由 MoBoxGame-Title 提供，通常已经自带尾随空格。
   # Title 未安装或当前头衔不可用时，该占位符回退为空字符串，不会输出 {title_colored}。
   #
@@ -150,6 +151,12 @@ defaults:
   lp_prefix: ""
   lp_suffix: ""
   lp_group: ""
+  # 小游戏身份公开保留占位符。
+  # 由 Hunter 或后续小游戏通过 Tab 占位符提供器输出；Lobby 默认不使用这些字段。
+  # 未安装对应游戏插件时必须保持空字符串，不能出现 ? 或字面量。
+  role: ""
+  role_colored: ""
+  role_id: ""
   # MoBoxGame-Title 未安装时的回退值。
   # title_colored 必须保持空字符串，避免默认名称出现未知占位符或多余标题。
   title: ""

@@ -166,10 +166,7 @@ public final class PlaceholderService {
         }
         TabSettings current = settings;
         Map<String,String> values = buildValues(player,now);
-        String result = template;
-        for (Map.Entry<String,String> entry : values.entrySet()) {
-            result = result.replace("{" + entry.getKey() + "}",entry.getValue());
-        }
+        String result = applyValues(template,values);
         result = resolveExternal(result,player);
         if (current.isPlaceholderApiEnabled()) {
             result = integrations.resolvePlaceholderApi(player,result);
@@ -186,9 +183,22 @@ public final class PlaceholderService {
         return providers.size();
     }
 
+    static String applyValues(String text,Map<String,String> values) {
+        String result = text;
+        for (Map.Entry<String,String> entry : values.entrySet()) {
+            result = result.replace("{" + entry.getKey() + "}",entry.getValue());
+        }
+        return result;
+    }
+
     private String resolveExternal(String text,Player player) {
-        List<TabPlaceholderProvider> currentProviders = providers;
-        if (currentProviders.isEmpty() || text.indexOf('{') < 0) {
+        return resolveProviderValues(text,player,providers,this);
+    }
+
+    static String resolveProviderValues(String text,Player player,
+                                           List<TabPlaceholderProvider> currentProviders,
+                                           PlaceholderService owner) {
+        if (currentProviders == null || currentProviders.isEmpty() || text.indexOf('{') < 0) {
             return text;
         }
         Matcher matcher = BRACE_PLACEHOLDER.matcher(text);
@@ -204,7 +214,9 @@ public final class PlaceholderService {
                         break;
                     }
                 } catch (Exception e) {
-                    warnProvider(provider,"解析 {" + key + "} 失败：" + e.getMessage());
+                    if (owner != null) {
+                        owner.warnProvider(provider,"解析 {" + key + "} 失败：" + e.getMessage());
+                    }
                 }
             }
             if (resolved == null) {
@@ -216,7 +228,6 @@ public final class PlaceholderService {
         matcher.appendTail(buffer);
         return buffer.toString();
     }
-
     static String replaceUnknown(String text,TabSettings.PlaceholderDefaults defaults) {
         Matcher matcher = BRACE_PLACEHOLDER.matcher(text);
         StringBuffer buffer = new StringBuffer(text.length());

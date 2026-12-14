@@ -128,6 +128,9 @@ tab:
 `player-list.name-format` 可使用：
 
 - `{title_colored}`：MoBoxGame-Title 当前头衔，通常已自带尾随空格
+- `{role}`：Hunter 或后续小游戏提供的无颜色身份文本
+- `{role_colored}`：Hunter 或后续小游戏提供的彩色身份文本
+- `{role_id}`：当前小游戏身份 ID
 - `{player}`：玩家名
 - `{display_name}`：服务器显示名
 - `{points}`：点券
@@ -164,6 +167,23 @@ player-list:
   max-visible-length: 24
 ```
 
+### Hunter 与小游戏身份
+
+Lobby 继续使用默认 `player-list.name-format`，不显示身份字段。只有 Hunter 及后续小游戏服务器需要在自己的 `config.yml` 中配置，例如：
+
+```yaml
+player-list:
+  enabled: true
+  name-format: "{title_colored}&7[&aLv.{level}&7] &f{player} {role_colored} &a{ping}ms"
+  max-visible-length: 40
+```
+
+- `{role}`：无颜色身份文本。
+- `{role_colored}`：带颜色身份文本。
+- `{role_id}`：身份 ID。
+- 等待、正式、逃跑者、猎人等具体角色由对应小游戏插件提供。
+- 未安装游戏插件或游戏插件未返回对应字段时，三个占位符都回退为空字符串，不会出现 `?` 或原占位符。
+- 默认名称格式和默认 header/footer 保持不变，不需要修改 Lobby 配置。
 ### 大厅与全服在线人数
 
 ```yaml
@@ -214,6 +234,9 @@ sort:
 | `{title_id}` | 当前头衔 ID；不可用时为空 |
 | `{title_source}` | 当前头衔来源；不可用时为空 |
 | `{title_priority}` | 当前头衔优先级；不可用时为 `-` |
+| `{role}` | Hunter/小游戏无颜色身份；缺失时为空 |
+| `{role_colored}` | Hunter/小游戏彩色身份；缺失时为空 |
+| `{role_id}` | Hunter/小游戏身份 ID；缺失时为空 |
 | `{online}` | 当前服务器在线人数 |
 | `{lobby_online}` | 大厅服务器在线人数；失败时回退当前服务器人数 |
 | `{global_online}` | Bungee 全服在线人数；失败时回退当前服务器人数 |
@@ -251,6 +274,9 @@ defaults:
   vip: "普通玩家"
   vip_expiry: "-"
   tps: "-"
+  role: ""
+  role_colored: ""
+  role_id: ""
   title_colored: ""
   unknown: "?"
 ```
@@ -266,6 +292,7 @@ defaults:
 | 占位符 | 可选插件 |
 | --- | --- |
 | `{title_colored}`、`{title}`、`{title_id}`、`{title_source}`、`{title_priority}` | MoBoxGame-Title |
+| `{role}`、`{role_colored}`、`{role_id}` | Hunter / 后续小游戏插件 |
 | `{points}` | MoBoxGame-Points |
 | `{level}` | MoBoxGame-Level |
 | `{vip}`、`{vip_expiry}` | MoBoxGame-VIP |

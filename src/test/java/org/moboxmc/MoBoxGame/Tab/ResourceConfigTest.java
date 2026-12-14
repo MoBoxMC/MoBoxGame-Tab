@@ -47,6 +47,10 @@ public class ResourceConfigTest {
         assertEquals("{title_colored}&7[&aLv.{level}&7] &f{player} &a{ping}ms",
                 config.getString("player-list.name-format",""));
         assertEquals(40,config.getInt("player-list.max-visible-length",-1));
+        assertEquals("",config.getString("defaults.role","not-empty"));
+        assertEquals("",config.getString("defaults.role_colored","not-empty"));
+        assertEquals("",config.getString("defaults.role_id","not-empty"));
+        assertFalse(config.getString("player-list.name-format","").contains("{role"));
         assertEquals("",config.getString("defaults.title_colored","not-empty"));
         assertEquals("&b&lMoBoxGame &7| &b墨盒次元",config.getStringList("tab.header-lines").get(0));
         assertEquals(3,config.getStringList("tab.footer-lines").size());
