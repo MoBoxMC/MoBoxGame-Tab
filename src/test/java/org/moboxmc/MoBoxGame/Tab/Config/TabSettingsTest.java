@@ -19,21 +19,24 @@ import static org.junit.Assert.assertTrue;
  */
 public class TabSettingsTest {
     @Test
-    public void defaultConfigLoadsCompactLayout() throws Exception {
+    public void defaultConfigLoadsFinalLayout() throws Exception {
         TabSettings settings = TabSettings.load(config("moboxgame/tab/config.yml"));
 
         assertEquals(1,settings.getConfigVersion());
         assertTrue(settings.isDefaultEnabled());
         assertEquals(20,settings.getUpdateIntervalTicks());
         assertEquals(1,settings.getHeaderLines().size());
-        assertEquals(1,settings.getFooterLines().size());
+        assertEquals(2,settings.getFooterLines().size());
         assertEquals(TabSettings.SortMode.PERMISSION,settings.getSortSettings().getMode());
         assertEquals(1000,settings.getSortSettings().getPermissionWeights().get(
                 "moboxgame.tab.sort.owner").intValue());
         assertTrue(settings.isPlayerNameEnabled());
-        assertEquals("{title_colored}&7[&aLv.{level}&7] &f{player} &8| &7{ping}ms &8| &7在线 {online}",
+        assertEquals("{title_colored}&7[&aLv.{level}&7] &f{player} &a{ping}ms",
                 settings.getPlayerNameFormat());
         assertEquals(40,settings.getPlayerNameMaxVisibleLength());
+        assertTrue(settings.getOnlineCountSettings().isEnabled());
+        assertEquals(5,settings.getOnlineCountSettings().getRefreshIntervalSeconds());
+        assertTrue(settings.getOnlineCountSettings().getLobbyServers().isEmpty());
         assertTrue(settings.isPlaceholderApiEnabled());
         assertTrue(settings.isLuckPermsEnabled());
     }
@@ -46,6 +49,8 @@ public class TabSettingsTest {
         assertNotNull(defaults.get("player"));
         assertNotNull(defaults.get("display_name"));
         assertNotNull(defaults.get("online"));
+        assertEquals("0",defaults.get("lobby_online"));
+        assertEquals("0",defaults.get("global_online"));
         assertNotNull(defaults.get("max_players"));
         assertNotNull(defaults.get("server"));
         assertNotNull(defaults.get("ping"));
@@ -67,6 +72,16 @@ public class TabSettingsTest {
         TabSettings.load(tempConfig(source));
     }
 
+    @Test
+    public void lobbyServersAreParsedAndDeduplicated() throws Exception {
+        String source = read("moboxgame/tab/config.yml").replace("    lobby-servers: []",
+                "    lobby-servers:\n      - \"lobby-01\"\n      - \"LOBBY-01\"\n      - \"lobby-02\"");
+        TabSettings settings = TabSettings.load(tempConfig(source));
+
+        assertEquals(2,settings.getOnlineCountSettings().getLobbyServers().size());
+        assertEquals("lobby-01",settings.getOnlineCountSettings().getLobbyServers().get(0));
+        assertEquals("lobby-02",settings.getOnlineCountSettings().getLobbyServers().get(1));
+    }
     @Test(expected = IllegalArgumentException.class)
     public void invalidSortModeIsRejected() throws Exception {
         String source = read("moboxgame/tab/config.yml").replace("mode: permission",
@@ -90,8 +105,9 @@ public class TabSettingsTest {
 
         assertEquals(1,settings.getHeaderLines().size());
         assertEquals(1,settings.getFooterLines().size());
-        assertEquals("&b&lMoBoxGame",settings.getHeaderLines().get(0));
-        assertEquals("&7欢迎来到 MoBoxGame",settings.getFooterLines().get(0));
+        assertEquals("&b&lMoBoxGame &7| &b墨盒次元",settings.getHeaderLines().get(0));
+        assertEquals("&7当前服务器：&f{server} &8| &7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}",
+                settings.getFooterLines().get(0));
     }
 
     private YamlConfig config(String resource) throws Exception {

@@ -37,6 +37,7 @@ public final class TabSettings {
     private final IntegrationSettings vipSettings;
     private final boolean placeholderApiEnabled;
     private final boolean luckPermsEnabled;
+    private final OnlineCountSettings onlineCountSettings;
 
     private TabSettings(int configVersion,boolean defaultEnabled,int updateIntervalTicks,
                         int maxHeaderLines,int maxFooterLines,String blankLine,
@@ -44,7 +45,8 @@ public final class TabSettings {
                         boolean playerNameEnabled,String playerNameFormat,int playerNameMaxVisibleLength,
                         SortSettings sortSettings,FormatSettings formatSettings,PlaceholderDefaults defaults,
                         IntegrationSettings pointsSettings,IntegrationSettings levelSettings,
-                        IntegrationSettings vipSettings,boolean placeholderApiEnabled,boolean luckPermsEnabled) {
+                        IntegrationSettings vipSettings,boolean placeholderApiEnabled,boolean luckPermsEnabled,
+                        OnlineCountSettings onlineCountSettings) {
         this.configVersion = configVersion;
         this.defaultEnabled = defaultEnabled;
         this.updateIntervalTicks = updateIntervalTicks;
@@ -64,6 +66,7 @@ public final class TabSettings {
         this.vipSettings = vipSettings;
         this.placeholderApiEnabled = placeholderApiEnabled;
         this.luckPermsEnabled = luckPermsEnabled;
+        this.onlineCountSettings = onlineCountSettings;
     }
 
     public static TabSettings load(Config config) {
@@ -83,7 +86,7 @@ public final class TabSettings {
         String blankLine = config.getString("tab.blank-line"," ");
         List<String> headerLines = readLines(config,"tab.header-lines",defaultHeaders(),maxHeaderLines);
         List<String> footerLines = readLines(config,"tab.footer-lines",defaultFooters(),maxFooterLines);
-        int nameMaxLength = config.getInt("player-list.max-visible-length",32);
+        int nameMaxLength = config.getInt("player-list.max-visible-length",40);
         if (nameMaxLength < 1 || nameMaxLength > 64) {
             throw new IllegalArgumentException("player-list.max-visible-length 必须在 1-64 之间");
         }
@@ -98,7 +101,8 @@ public final class TabSettings {
                 headerLines,
                 footerLines,
                 config.getBoolean("player-list.enabled",true),
-                config.getString("player-list.name-format","&7[{level}] &f{player}"),
+                config.getString("player-list.name-format",
+                        "{title_colored}&7[&aLv.{level}&7] &f{player} &a{ping}ms"),
                 nameMaxLength,
                 SortSettings.load(config),
                 FormatSettings.load(config),
@@ -107,7 +111,8 @@ public final class TabSettings {
                 IntegrationSettings.load(config,"integrations.level",true,30),
                 IntegrationSettings.load(config,"integrations.vip",true,15),
                 config.getBoolean("integrations.placeholder-api.enabled",true),
-                config.getBoolean("integrations.luckperms.enabled",true)
+                config.getBoolean("integrations.luckperms.enabled",true),
+                OnlineCountSettings.load(config)
         );
     }
 
@@ -133,14 +138,14 @@ public final class TabSettings {
 
     private static List<String> defaultHeaders() {
         List<String> lines = new ArrayList<String>();
-        lines.add("&b&lMoBoxGame &f{server}");
-        lines.add("&7在线 &f{online}&7/&f{max_players} &8| &7TPS &f{tps}");
+        lines.add("&b&lMoBoxGame &7| &b墨盒次元");
         return lines;
     }
 
     private static List<String> defaultFooters() {
         List<String> lines = new ArrayList<String>();
-        lines.add("&8{date} &7{time} &8| &7延迟 &f{ping}ms");
+        lines.add("&7当前服务器：&f{server} &8| &7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}");
+        lines.add("&7欢迎来到 &b墨盒次元");
         return lines;
     }
 
@@ -230,6 +235,10 @@ public final class TabSettings {
 
     public boolean isLuckPermsEnabled() {
         return luckPermsEnabled;
+    }
+
+    public OnlineCountSettings getOnlineCountSettings() {
+        return onlineCountSettings;
     }
 
     /**
@@ -412,6 +421,8 @@ public final class TabSettings {
             put(values,config,"player","未知玩家");
             put(values,config,"display_name","未知玩家");
             put(values,config,"online","0");
+            put(values,config,"lobby_online","0");
+            put(values,config,"global_online","0");
             put(values,config,"max_players","0");
             put(values,config,"server","未知服务器");
             put(values,config,"ping","-");
@@ -452,6 +463,66 @@ public final class TabSettings {
         }
     }
 
+    /**
+     * BungeeCord 在线人数查询配置。
+     */
+    public static final class OnlineCountSettings {
+        private final boolean enabled;
+        private final int refreshIntervalSeconds;
+        private final List<String> lobbyServers;
+
+        private OnlineCountSettings(boolean enabled,int refreshIntervalSeconds,List<String> lobbyServers) {
+            this.enabled = enabled;
+            this.refreshIntervalSeconds = refreshIntervalSeconds;
+            this.lobbyServers = immutableCopy(lobbyServers);
+        }
+
+        private static OnlineCountSettings load(Config config) {
+            int seconds = config.getInt("placeholders.online-counts.refresh-interval-seconds",5);
+            if (seconds < 1 || seconds > 300) {
+                throw new IllegalArgumentException(
+                        "placeholders.online-counts.refresh-interval-seconds 必须在 1-300 之间");
+            }
+            List<String> servers = new ArrayList<String>();
+            for (String raw : config.getStringList("placeholders.online-counts.lobby-servers")) {
+                if (raw == null || raw.trim().isEmpty()) {
+                    continue;
+                }
+                String server = raw.trim();
+                boolean exists = false;
+                for (String current : servers) {
+                    if (current.equalsIgnoreCase(server)) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) {
+                    servers.add(server);
+                }
+            }
+            return new OnlineCountSettings(
+                    config.getBoolean("placeholders.online-counts.enabled",true),
+                    seconds,
+                    servers
+            );
+        }
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public int getRefreshIntervalSeconds() {
+            return refreshIntervalSeconds;
+        }
+
+        public long getRefreshIntervalMillis() {
+            return refreshIntervalSeconds * 1000L;
+        }
+
+        public List<String> getLobbyServers() {
+            return lobbyServers;
+        }
+    }
     /**
      * 可选服务刷新配置。
      */

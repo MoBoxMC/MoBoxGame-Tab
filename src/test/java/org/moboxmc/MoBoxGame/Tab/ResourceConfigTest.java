@@ -44,15 +44,20 @@ public class ResourceConfigTest {
 
         assertEquals(1,config.getInt("config-version",-1));
         assertFalse(config.contains("server-id"));
-        assertEquals("{title_colored}&7[&aLv.{level}&7] &f{player} &8| &7{ping}ms &8| &7在线 {online}",
+        assertEquals("{title_colored}&7[&aLv.{level}&7] &f{player} &a{ping}ms",
                 config.getString("player-list.name-format",""));
         assertEquals(40,config.getInt("player-list.max-visible-length",-1));
         assertEquals("",config.getString("defaults.title_colored","not-empty"));
-        assertEquals("&b&lMoBoxGame",config.getStringList("tab.header-lines").get(0));
-        assertEquals("&7欢迎来到 MoBoxGame",config.getStringList("tab.footer-lines").get(0));
+        assertEquals("&b&lMoBoxGame &7| &b墨盒次元",config.getStringList("tab.header-lines").get(0));
+        assertEquals(2,config.getStringList("tab.footer-lines").size());
+        assertEquals("&7当前服务器：&f{server} &8| &7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}",
+                config.getStringList("tab.footer-lines").get(0));
+        assertEquals("&7欢迎来到 &b墨盒次元",config.getStringList("tab.footer-lines").get(1));
         String defaultTabText = String.join(" ",config.getStringList("tab.header-lines"))
                 + " " + String.join(" ",config.getStringList("tab.footer-lines"));
-        assertFalse(defaultTabText.contains("{server}"));
+        assertTrue(defaultTabText.contains("{server}"));
+        assertTrue(defaultTabText.contains("{lobby_online}"));
+        assertTrue(defaultTabText.contains("{global_online}"));
         assertFalse(defaultTabText.contains("{online}"));
         assertFalse(defaultTabText.contains("{max_players}"));
         assertFalse(defaultTabText.contains("{tps}"));
@@ -61,6 +66,12 @@ public class ResourceConfigTest {
         assertFalse(defaultTabText.contains("{date}"));
         assertFalse(defaultTabText.contains("{time}"));
         assertFalse(defaultTabText.contains("{ping}"));
+        assertTrue(config.getBoolean("placeholders.online-counts.enabled",false));
+        assertEquals(5,config.getInt("placeholders.online-counts.refresh-interval-seconds",-1));
+        assertTrue(config.getStringList("placeholders.online-counts.lobby-servers").isEmpty());
+        assertFalse(defaultTabText.contains("&m"));
+        assertEquals("0",config.getString("defaults.lobby_online",""));
+        assertEquals("0",config.getString("defaults.global_online",""));
         assertTrue(config.getString("defaults.tps","").length() > 0);
         assertFalse(config.contains("password"));
         assertFalse(config.contains("token"));

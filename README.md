@@ -5,10 +5,11 @@ MoBoxGame 系列 Spigot 通用 Tab 列表插件，为大堂服、小游戏服和
 ## 功能
 
 - 标题与底部全部由配置维护，默认每 20 tick 刷新一次。
-- 默认精简两行布局：一行静态标题 + 一行静态欢迎语。
+- 默认三行布局：一行标题 + 两行底部。
 - 兼容 Spigot 1.8.8，并通过 ViaVersion 兼容上游现代客户端。
 - 支持颜色代码、内置占位符与 PlaceholderAPI 变量。
-- 玩家列表名称默认显示头衔、`Lv.`、玩家名、延迟和在线人数；Title 缺失时自动隐藏头衔。
+- 支持 BungeeCord 大厅在线与全服在线人数缓存。
+- 玩家列表名称默认显示头衔、`Lv.`、玩家名和绿色延迟；Title 缺失时自动隐藏头衔。
 - 支持按玩家名排序、按权限权重排序或关闭排序。
 - 支持 `/tab toggle` 个人显示开关，以及管理员热重载和状态查看。
 - 可选读取 MoBoxGame-Title、MoBoxGame-Points、MoBoxGame-Level、MoBoxGame-VIP、LuckPerms 与 PlaceholderAPI。
@@ -85,37 +86,40 @@ plugins/
 | `sort.default-weight` | 权限排序的默认权重 |
 | `sort.permission-weights` | 权限节点与排序权重 |
 | `format` | 时间、日期、VIP 到期时间、点券和 TPS 格式 |
+| `placeholders.online-counts` | BungeeCord 大厅在线与全服在线查询 |
 | `defaults` | 未知或不可用占位符的回退值 |
 | `integrations` | 点券、等级、VIP、LuckPerms 与 PlaceholderAPI 开关 |
 
-### 精简与多行布局
+### 默认与多行布局
 
-默认配置使用一行静态标题和一行静态欢迎语：
+默认配置使用一行标题和两行底部：
 
 ```yaml
 tab:
   header-lines:
-    - "&b&lMoBoxGame"
+    - "&b&lMoBoxGame &7| &b墨盒次元"
   footer-lines:
-    - "&7欢迎来到 MoBoxGame"
+    - "&7当前服务器：&f{server} &8| &7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}"
+    - "&7欢迎来到 &b墨盒次元"
 ```
 
-默认标题和底部不显示服务器名、大厅编号、TPS、点券、VIP、日期或延迟。延迟与在线人数统一放在玩家列表名称行。
+默认布局不显示点券、VIP、TPS、日期或删除线。`{points}`、`{vip}`、`{tps}`、`{date}` 等占位符仍然支持，只是默认布局不再使用。
 
-需要多行时仍可扩展，但建议保持简短：
+需要更多行时仍可扩展，但建议保持简短：
 
 ```yaml
 tab:
   max-header-lines: 3
   max-footer-lines: 3
   header-lines:
-    - "&b&lMoBoxGame"
+    - "&b&lMoBoxGame &7| &b墨盒次元"
     - "&f欢迎"
   footer-lines:
-    - "&7祝您游戏愉快"
+    - "&7当前服务器：&f{server}"
+    - "&7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}"
 ```
 
-空字符串行会替换为 `tab.blank-line`。`{server}`、`{tps}`、`{points}`、`{vip}` 等占位符仍然支持，只是默认布局不再使用。
+空字符串行会替换为 `tab.blank-line`。
 
 ### 玩家列表名称
 
@@ -136,11 +140,11 @@ tab:
 ```yaml
 player-list:
   enabled: true
-  name-format: "{title_colored}&7[&aLv.{level}&7] &f{player} &8| &7{ping}ms &8| &7在线 {online}"
+  name-format: "{title_colored}&7[&aLv.{level}&7] &f{player} &a{ping}ms"
   max-visible-length: 40
 ```
 
-`{title_colored}` 未安装 Title 或当前头衔不可用时回退为空字符串，不会显示原占位符。名称仍会保留 `Lv.`、玩家名、延迟和在线人数。
+`{title_colored}` 未安装 Title 或当前头衔不可用时回退为空字符串，不会显示原占位符。名称仍会保留 `Lv.`、玩家名和绿色延迟。
 
 `40` 按 1.8 Tab 单列可用宽度设置，能覆盖常见玩家名与短头衔。中文头衔较长或玩家名接近 16 字符时仍可能被裁切，建议改用更短格式或把上限降到 `32`。
 
@@ -148,7 +152,7 @@ player-list:
 
 ```yaml
 player-list:
-  name-format: "&7[&aLv.{level}&7] &f{player}"
+  name-format: "&7[&aLv.{level}&7] &f{player} &a{ping}ms"
   max-visible-length: 32
 ```
 
@@ -157,6 +161,25 @@ player-list:
   name-format: "&f{player}"
   max-visible-length: 24
 ```
+
+### 大厅与全服在线人数
+
+```yaml
+placeholders:
+  online-counts:
+    enabled: true
+    refresh-interval-seconds: 5
+    lobby-servers:
+      - "lobby-01"
+      - "lobby-02"
+      - "lobby-03"
+```
+
+- `{lobby_online}` 查询 `lobby-servers` 中的 Bungee 服务器并求和。
+- `{global_online}` 使用 BungeeCord `PlayerCount` 的 `ALL`。
+- 查询结果会缓存，默认每 5 秒刷新。
+- 请求失败、缓存过期或 `lobby-servers` 留空时，对应占位符回退当前服务器 `{online}`。
+- 在游戏服和生存服上，必须把 Bungee 中真实的大厅服务器名称写入 `lobby-servers`，否则大厅在线会回退为当前服务器人数。
 
 ### 排序
 
@@ -190,6 +213,8 @@ sort:
 | `{title_source}` | 当前头衔来源；不可用时为空 |
 | `{title_priority}` | 当前头衔优先级；不可用时为 `-` |
 | `{online}` | 当前服务器在线人数 |
+| `{lobby_online}` | 大厅服务器在线人数；失败时回退当前服务器人数 |
+| `{global_online}` | Bungee 全服在线人数；失败时回退当前服务器人数 |
 | `{max_players}` | 当前服务器最大人数 |
 | `{server}` | MoBoxGame-Lib 的 `server-id` |
 | `{ping}` | 玩家延迟 |
@@ -217,6 +242,8 @@ sort:
 
 ```yaml
 defaults:
+  lobby_online: "0"
+  global_online: "0"
   points: "-"
   level: "-"
   vip: "普通玩家"
@@ -277,6 +304,7 @@ defaults:
 - 服务端基线：Spigot 1.8.8。
 - 编译与运行基线：Java 8。
 - 支持 Paper 1.8.8。
+- 全服在线使用 BungeeCord `PlayerCount`，需要后端通过 BungeeCord 连接。
 - 客户端版本由 ViaVersion、ViaBackwards 和目标服务器共同决定。
 - 可选安装 MoBoxGame-Title、MoBoxGame-Points、MoBoxGame-Level、MoBoxGame-VIP、LuckPerms、PlaceholderAPI。
 - 不需要 MySQL，不使用 Redis。
@@ -295,6 +323,11 @@ defaults:
 ### `{title_colored}` 为空
 
 确认 `MoBoxGame-Title` 已安装并启用，玩家已经选择或获得当前头衔，然后执行 `/tab reload` 或等待下一次刷新。Title 缺失时该占位符回退为空字符串属于正常行为。
+
+### `{lobby_online}` 或 `{global_online}` 不正确
+
+确认服务器通过 BungeeCord 连接。`{global_online}` 需要代理支持标准 `PlayerCount` 插件消息；`{lobby_online}` 还要求 `placeholders.online-counts.lobby-servers` 填写 Bungee 配置中的真实服务器名称。请求失败或缓存过期时会回退当前服务器人数。
+
 ### `{points}`、`{level}` 或 `{vip}` 一直显示默认值
 
 确认对应插件已安装并启用，且 API 已经完成初始化。执行 `/tab status` 查看接入状态。

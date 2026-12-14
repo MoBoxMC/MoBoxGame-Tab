@@ -12,7 +12,7 @@ messages:
   file: "messages.yml"
 
 # Tab 标题与底部显示设置。
-# 默认布局为两行：一行静态标题 + 一行静态欢迎语。
+# 默认布局为三行：一行标题 + 两行底部。
 # header-lines 与 footer-lines 都可以配置多行，每一行都支持下方列出的占位符。
 tab:
   # 玩家首次进入服务器时是否默认显示自定义 Tab。
@@ -33,14 +33,16 @@ tab:
   max-footer-lines: 3
 
   # Tab 标题。每项是一行，最多读取 max-header-lines 行。
-  # 默认只保留静态标题，不显示服务器名、TPS、点券或会员等级。
+  # 默认标题不显示服务器名、TPS、点券或会员等级。
   header-lines:
-    - "&b&lMoBoxGame"
+    - "&b&lMoBoxGame &7| &b墨盒次元"
 
   # Tab 底部。每项是一行，最多读取 max-footer-lines 行。
-  # 默认只保留静态欢迎语；延迟和在线人数统一放在玩家列表名称行。
+  # 默认显示当前服务器、大厅在线、全服在线与欢迎语。
+  # 不使用点券、VIP、TPS、日期或删除线装饰。
   footer-lines:
-    - "&7欢迎来到 MoBoxGame"
+    - "&7当前服务器：&f{server} &8| &7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}"
+    - "&7欢迎来到 &b墨盒次元"
 
 # 玩家列表名称设置。
 # 名称按目标玩家自身的占位符解析，再发送给所有在线玩家。
@@ -55,19 +57,19 @@ player-list:
   # Title 未安装或当前头衔不可用时，该占位符回退为空字符串，不会输出 {title_colored}。
   #
   # 默认格式：
-  #   "{title_colored}&7[&aLv.{level}&7] &f{player} &8| &7{ping}ms &8| &7在线 {online}"
+  #   "{title_colored}&7[&aLv.{level}&7] &f{player} &a{ping}ms"
   #
-  # 延迟和在线人数放在同一行，便于精简 Tab 标题与底部。
+  # 默认原样显示头衔、Lv.、玩家名和绿色延迟。
   # 1.8 Tab 宽度有限，推荐准备更短的回退格式：
-  #   "&7[&aLv.{level}&7] &f{player}"
+  #   "&7[&aLv.{level}&7] &f{player} &a{ping}ms"
   #   "&f{player}"
   #   "{lp_prefix}&f{player}"
-  name-format: "{title_colored}&7[&aLv.{level}&7] &f{player} &8| &7{ping}ms &8| &7在线 {online}"
+  name-format: "{title_colored}&7[&aLv.{level}&7] &f{player} &a{ping}ms"
 
   # 玩家列表名称最多显示的可见字符数，颜色代码不计数。
   # 允许范围 1-64，默认 40。
   # 1.8 Tab 的单列可用宽度约为 160-180 像素，40 个可见字符已接近上限。
-  # 中文头衔或 16 字符玩家名仍可能被裁切；此时建议使用上方更短格式。
+  # 中文头衔或 16 字符玩家名仍可能被裁切；此时建议使用 32 字符的短格式。
   max-visible-length: 40
 
 # 玩家列表排序。
@@ -110,6 +112,21 @@ format:
   # {tps} 的显示格式，遵循 DecimalFormat 语法。
   tps: "0.0"
 
+# BungeeCord 在线人数查询。
+# {lobby_online} 会查询 lobby-servers 中列出的 Bungee 服务器名称并求和。
+# lobby-servers 留空时回退当前服务器在线人数。
+# {global_online} 使用 PlayerCount / ALL；请求失败或过期时回退当前服务器在线人数。
+# 查询只发送插件消息并读取缓存，不阻塞主线程。
+placeholders:
+  online-counts:
+    enabled: true
+    refresh-interval-seconds: 5
+    lobby-servers: []
+    # 示例：
+    # lobby-servers:
+    #   - "lobby-01"
+    #   - "lobby-02"
+    #   - "lobby-03"
 # 占位符默认值。
 # 可选服务缺失、尚未完成异步读取、读取失败或遇到未知占位符时使用这里的内容。
 # 这些值同样支持 & 颜色代码。
@@ -117,6 +134,8 @@ defaults:
   player: "未知玩家"
   display_name: "未知玩家"
   online: "0"
+  lobby_online: "0"
+  global_online: "0"
   max_players: "0"
   server: "未知服务器"
   ping: "-"

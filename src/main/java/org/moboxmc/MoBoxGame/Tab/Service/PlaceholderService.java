@@ -10,6 +10,7 @@ import org.moboxmc.MoBoxGame.Tab.Config.TabSettings;
 import org.moboxmc.MoBoxGame.Tab.Integration.IntegrationManager;
 import org.moboxmc.MoBoxGame.Tab.Integration.LuckPermsHook;
 import org.moboxmc.MoBoxGame.Tab.Integration.VipApiHook;
+import org.moboxmc.MoBoxGame.Tab.Network.BungeeOnlineService;
 import org.moboxmc.MoBoxGame.Tab.Util.LegacyText;
 import org.moboxmc.MoBoxGame.Tab.Util.PingResolver;
 import org.moboxmc.MoBoxGame.Tab.Util.TpsResolver;
@@ -40,6 +41,7 @@ public final class PlaceholderService {
     private final LibApi lib;
     private final LibLogger logger;
     private final IntegrationManager integrations;
+    private final BungeeOnlineService onlineCounts;
     private final PingResolver pingResolver;
     private final TpsResolver tpsResolver;
     private final Set<String> providerWarningCache;
@@ -47,7 +49,7 @@ public final class PlaceholderService {
     private volatile List<TabPlaceholderProvider> providers;
 
     public PlaceholderService(LibApi lib,LibLogger logger,IntegrationManager integrations,
-                              TabSettings settings) {
+                              BungeeOnlineService onlineCounts,TabSettings settings) {
         if (lib == null) {
             throw new IllegalArgumentException("LibApi 不能为空");
         }
@@ -57,9 +59,13 @@ public final class PlaceholderService {
         if (integrations == null) {
             throw new IllegalArgumentException("IntegrationManager 不能为空");
         }
+        if (onlineCounts == null) {
+            throw new IllegalArgumentException("BungeeOnlineService 不能为空");
+        }
         this.lib = lib;
         this.logger = logger;
         this.integrations = integrations;
+        this.onlineCounts = onlineCounts;
         this.settings = settings;
         this.pingResolver = new PingResolver();
         this.tpsResolver = new TpsResolver();
@@ -107,7 +113,10 @@ public final class PlaceholderService {
         values.put("display_name",safe(player == null ? null : player.getDisplayName(),
                 defaults.get("display_name")));
         values.put("server",safe(lib.getServerId(),defaults.get("server")));
-        values.put("online",String.valueOf(Bukkit.getOnlinePlayers().size()));
+        int currentOnline = Bukkit.getOnlinePlayers().size();
+        values.put("online",String.valueOf(currentOnline));
+        values.put("lobby_online",String.valueOf(onlineCounts.getLobbyOnline(currentOnline)));
+        values.put("global_online",String.valueOf(onlineCounts.getGlobalOnline(currentOnline)));
         values.put("max_players",String.valueOf(Bukkit.getMaxPlayers()));
         values.put("ping",player == null ? defaults.get("ping")
                 : pingResolver.resolve(player,defaults.get("ping")));

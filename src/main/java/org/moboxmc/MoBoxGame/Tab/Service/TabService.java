@@ -8,6 +8,7 @@ import org.moboxmc.MoBoxGame.Lib.Platform.LibLogger;
 import org.moboxmc.MoBoxGame.Tab.Config.TabSettings;
 import org.moboxmc.MoBoxGame.Tab.Integration.IntegrationManager;
 import org.moboxmc.MoBoxGame.Tab.MoBoxGameTab;
+import org.moboxmc.MoBoxGame.Tab.Network.BungeeOnlineService;
 import org.moboxmc.MoBoxGame.Tab.Network.PacketSender;
 import org.moboxmc.MoBoxGame.Tab.Util.LegacyText;
 
@@ -27,6 +28,7 @@ public final class TabService {
     private final LibApi lib;
     private final LibLogger logger;
     private final IntegrationManager integrations;
+    private final BungeeOnlineService onlineCounts;
     private final PlaceholderService placeholders;
     private final SortService sortService;
     private final VisibilityService visibilityService;
@@ -48,7 +50,8 @@ public final class TabService {
         this.logger = lib.getPlatform().getLogger();
         this.settings = settings;
         this.integrations = new IntegrationManager(plugin,logger,settings);
-        this.placeholders = new PlaceholderService(lib,logger,integrations,settings);
+        this.onlineCounts = new BungeeOnlineService(plugin,logger,settings.getOnlineCountSettings());
+        this.placeholders = new PlaceholderService(lib,logger,integrations,onlineCounts,settings);
         this.sortService = new SortService(logger,settings);
         this.visibilityService = new VisibilityService(settings.isDefaultEnabled());
         this.packetSender = new PacketSender(logger);
@@ -57,6 +60,7 @@ public final class TabService {
 
     public void start() {
         shuttingDown = false;
+        onlineCounts.start();
         restartTask();
         refreshNow();
     }
@@ -64,6 +68,7 @@ public final class TabService {
     public void reload(TabSettings newSettings) {
         this.settings = newSettings;
         integrations.reload(newSettings);
+        onlineCounts.reload(newSettings.getOnlineCountSettings());
         placeholders.reload(newSettings);
         sortService.reload(newSettings);
         visibilityService.setDefaultEnabled(newSettings.isDefaultEnabled());
@@ -101,6 +106,7 @@ public final class TabService {
         TabSettings current = settings;
         List<Player> online = onlinePlayers();
         integrations.refreshPlayers(online);
+        onlineCounts.tick(online);
         placeholders.refreshProviders();
         if (current.isPlayerNameEnabled()) {
             updatePlayerListNames(online);
@@ -170,6 +176,7 @@ public final class TabService {
         for (Player player : online) {
             packetSender.sendHeaderFooter(player,"","");
         }
+        onlineCounts.shutdown();
         integrations.shutdown();
         visibilityService.clear();
         lastPlayerListNames.clear();
