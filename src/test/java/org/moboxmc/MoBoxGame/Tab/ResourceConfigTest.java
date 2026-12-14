@@ -49,10 +49,13 @@ public class ResourceConfigTest {
         assertEquals(40,config.getInt("player-list.max-visible-length",-1));
         assertEquals("",config.getString("defaults.title_colored","not-empty"));
         assertEquals("&b&lMoBoxGame &7| &b墨盒次元",config.getStringList("tab.header-lines").get(0));
-        assertEquals(2,config.getStringList("tab.footer-lines").size());
-        assertEquals("&7当前服务器：&f{server} &8| &7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}",
-                config.getStringList("tab.footer-lines").get(0));
-        assertEquals("&7欢迎来到 &b墨盒次元",config.getStringList("tab.footer-lines").get(1));
+        assertEquals(3,config.getStringList("tab.footer-lines").size());
+        assertEquals("&7当前服务器：&f{server}",config.getStringList("tab.footer-lines").get(0));
+        assertEquals("&7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}",
+                config.getStringList("tab.footer-lines").get(1));
+        assertEquals("&7欢迎来到 &b墨盒次元",config.getStringList("tab.footer-lines").get(2));
+        assertFalse(config.getStringList("tab.footer-lines").get(0).contains("{lobby_online}"));
+        assertFalse(config.getStringList("tab.footer-lines").get(0).contains("{global_online}"));
         String defaultTabText = String.join(" ",config.getStringList("tab.header-lines"))
                 + " " + String.join(" ",config.getStringList("tab.footer-lines"));
         assertTrue(defaultTabText.contains("{server}"));

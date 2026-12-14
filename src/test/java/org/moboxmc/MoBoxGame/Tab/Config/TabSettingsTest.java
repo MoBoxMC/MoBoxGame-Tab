@@ -26,7 +26,7 @@ public class TabSettingsTest {
         assertTrue(settings.isDefaultEnabled());
         assertEquals(20,settings.getUpdateIntervalTicks());
         assertEquals(1,settings.getHeaderLines().size());
-        assertEquals(2,settings.getFooterLines().size());
+        assertEquals(3,settings.getFooterLines().size());
         assertEquals(TabSettings.SortMode.PERMISSION,settings.getSortSettings().getMode());
         assertEquals(1000,settings.getSortSettings().getPermissionWeights().get(
                 "moboxgame.tab.sort.owner").intValue());
@@ -106,8 +106,7 @@ public class TabSettingsTest {
         assertEquals(1,settings.getHeaderLines().size());
         assertEquals(1,settings.getFooterLines().size());
         assertEquals("&b&lMoBoxGame &7| &b墨盒次元",settings.getHeaderLines().get(0));
-        assertEquals("&7当前服务器：&f{server} &8| &7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}",
-                settings.getFooterLines().get(0));
+        assertEquals("&7当前服务器：&f{server}",settings.getFooterLines().get(0));
     }
 
     private YamlConfig config(String resource) throws Exception {

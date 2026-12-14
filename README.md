@@ -5,7 +5,7 @@ MoBoxGame 系列 Spigot 通用 Tab 列表插件，为大堂服、小游戏服和
 ## 功能
 
 - 标题与底部全部由配置维护，默认每 20 tick 刷新一次。
-- 默认三行布局：一行标题 + 两行底部。
+- 默认四行布局：一行标题 + 三行底部。
 - 兼容 Spigot 1.8.8，并通过 ViaVersion 兼容上游现代客户端。
 - 支持颜色代码、内置占位符与 PlaceholderAPI 变量。
 - 支持 BungeeCord 大厅在线与全服在线人数缓存。
@@ -92,14 +92,15 @@ plugins/
 
 ### 默认与多行布局
 
-默认配置使用一行标题和两行底部：
+默认配置使用一行标题和三行底部：
 
 ```yaml
 tab:
   header-lines:
     - "&b&lMoBoxGame &7| &b墨盒次元"
   footer-lines:
-    - "&7当前服务器：&f{server} &8| &7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}"
+    - "&7当前服务器：&f{server}"
+    - "&7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}"
     - "&7欢迎来到 &b墨盒次元"
 ```
 
@@ -117,6 +118,7 @@ tab:
   footer-lines:
     - "&7当前服务器：&f{server}"
     - "&7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}"
+    - "&7欢迎来到 &b墨盒次元"
 ```
 
 空字符串行会替换为 `tab.blank-line`。

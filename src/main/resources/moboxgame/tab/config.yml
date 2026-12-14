@@ -12,7 +12,7 @@ messages:
   file: "messages.yml"
 
 # Tab 标题与底部显示设置。
-# 默认布局为三行：一行标题 + 两行底部。
+# 默认布局为四行：一行标题 + 三行底部。
 # header-lines 与 footer-lines 都可以配置多行，每一行都支持下方列出的占位符。
 tab:
   # 玩家首次进入服务器时是否默认显示自定义 Tab。
@@ -41,7 +41,8 @@ tab:
   # 默认显示当前服务器、大厅在线、全服在线与欢迎语。
   # 不使用点券、VIP、TPS、日期或删除线装饰。
   footer-lines:
-    - "&7当前服务器：&f{server} &8| &7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}"
+    - "&7当前服务器：&f{server}"
+    - "&7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}"
     - "&7欢迎来到 &b墨盒次元"
 
 # 玩家列表名称设置。

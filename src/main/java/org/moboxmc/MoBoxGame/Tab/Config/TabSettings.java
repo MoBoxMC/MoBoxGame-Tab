@@ -144,7 +144,8 @@ public final class TabSettings {
 
     private static List<String> defaultFooters() {
         List<String> lines = new ArrayList<String>();
-        lines.add("&7当前服务器：&f{server} &8| &7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}");
+        lines.add("&7当前服务器：&f{server}");
+        lines.add("&7大厅在线：&a{lobby_online} &8| &7全服在线：&a{global_online}");
         lines.add("&7欢迎来到 &b墨盒次元");
         return lines;
     }
