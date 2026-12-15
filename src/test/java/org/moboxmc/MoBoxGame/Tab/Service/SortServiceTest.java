@@ -7,9 +7,14 @@ import org.moboxmc.MoBoxGame.Tab.Integration.VipApiHook;
 
 import java.net.URL;
 import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -66,6 +71,44 @@ public class SortServiceTest {
         assertEquals(-forward,reverse);
     }
 
+    @Test
+    public void sortRanksUsesWeightThenNameThenUuid() {
+        UUID first = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID second = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        List<SortService.RankedPlayer> sorted = SortService.sortRanks(Arrays.asList(
+                new SortService.RankedPlayer("Alex",second,100),
+                new SortService.RankedPlayer("Admin",first,900),
+                new SortService.RankedPlayer("Alex",first,100)
+        ));
+
+        assertEquals("Admin",sorted.get(0).getName());
+        assertEquals(first,sorted.get(1).getPlayerId());
+        assertEquals(second,sorted.get(2).getPlayerId());
+    }
+
+    @Test
+    public void buildPlacementsSkipsProtectedEntriesAndKeepsIndexOrder() {
+        Set<String> protectedEntries = new HashSet<String>();
+        protectedEntries.add("Bob");
+        List<SortService.TeamPlacement> placements = SortService.buildPlacements(
+                Arrays.asList("Alice","Bob","Cara","Alice"),protectedEntries,
+                SortService.TEAM_PREFIX);
+
+        assertEquals(2,placements.size());
+        assertEquals("Alice",placements.get(0).getPlayerName());
+        assertEquals("tbtab000000000",placements.get(0).getTeamName());
+        assertEquals("Cara",placements.get(1).getPlayerName());
+        assertEquals("tbtab000000002",placements.get(1).getTeamName());
+    }
+
+    @Test
+    public void managedTeamPatternIsStrictForThirdPartySafety() {
+        assertTrue(SortService.isManagedTeamName("tbtab000000000"));
+        assertFalse(SortService.isManagedTeamName("sidebar000000000"));
+        assertFalse(SortService.isManagedTeamName("tbtab00000000"));
+        assertFalse(SortService.isManagedTeamName("tbtab00000000x"));
+        assertTrue(SortService.teamName(SortService.TEAM_PREFIX,123).length() <= 16);
+    }
     private TabSettings settings() throws Exception {
         URL url = getClass().getClassLoader().getResource("moboxgame/tab/config.yml");
         assertNotNull("缺少主配置资源",url);

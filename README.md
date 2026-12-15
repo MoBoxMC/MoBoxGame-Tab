@@ -241,6 +241,8 @@ sort:
 
 `sort.permission-weights` 中的节点由 LuckPerms 授予即可，不要求出现在 `plugin.yml`。
 
+排序 Team 会写入每个查看者当前使用的计分板，包括 Sidebar 的独立计分板。插件只管理 `tbtab` 前缀 Team，不修改第三方 Objective、分数或其它 Team。玩家切换计分板后会在下一次刷新自动迁移；玩家离线、清空队列或切换 `none` 时会清理托管 Team。
+
 ## 占位符
 
 ### 内置占位符

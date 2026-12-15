@@ -75,8 +75,9 @@ player-list:
   max-visible-length: 40
 
 # 玩家列表排序。
-# 使用服务器主计分板中由本插件创建、带随机前缀的 Team 控制顺序。
-# 不要同时安装其他会改写主计分板 Team 成员的 Tab 排序插件。
+# 使用每个查看者当前计分板（包括 Sidebar 独立计分板）中的 tbtab Team 控制顺序。
+# 只管理 tbtab 前缀 Team，不覆盖第三方 Objective、分数或 Team。
+# 玩家切换计分板后会在下一次刷新自动迁移；不要同时安装其他 Tab 排序插件。
 sort:
   # 排序模式：
   #   player-name  按玩家名升序

@@ -12,8 +12,8 @@ import org.moboxmc.MoBoxGame.Tab.Integration.VipApiHook;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,16 +23,17 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 使用主计分板 Team 名控制 1.8 玩家列表顺序。
+ * 使用每个查看者当前计分板上的 Team 名控制 1.8 玩家列表顺序。
  *
- * Team 名由随机前缀和递增序号组成；不修改 Team 前缀、后缀或显示名。
+ * 只创建和清理 tbtab 前缀的托管 Team，不修改第三方 Objective、分数或 Team。
  */
 public final class SortService {
+    static final String TEAM_PREFIX = "tbtab";
+
     private final LibLogger logger;
     private final IntegrationManager integrations;
-    private final String teamPrefix;
-    private final Map<UUID,TeamAssignment> assignments;
-    private final Set<String> managedTeams;
+    private final Map<UUID,Scoreboard> viewerBoards;
+    private final Map<Scoreboard,BoardState> boardStates;
     private volatile TabSettings settings;
 
     public SortService(LibLogger logger,TabSettings settings,IntegrationManager integrations) {
@@ -45,9 +46,8 @@ public final class SortService {
         this.logger = logger;
         this.integrations = integrations;
         this.settings = settings;
-        this.assignments = new LinkedHashMap<UUID,TeamAssignment>();
-        this.managedTeams = new HashSet<String>();
-        this.teamPrefix = "tb" + Integer.toHexString(System.identityHashCode(this) & 0xFFFFFF);
+        this.viewerBoards = new LinkedHashMap<UUID,Scoreboard>();
+        this.boardStates = new IdentityHashMap<Scoreboard,BoardState>();
     }
 
     public void reload(TabSettings newSettings) {
@@ -64,82 +64,107 @@ public final class SortService {
             clearAll();
             return;
         }
-        List<Player> sorted = new ArrayList<Player>(onlinePlayers);
-        Collections.sort(sorted,comparator(current.getSortSettings()));
+        long now = System.currentTimeMillis();
+        Map<UUID,Player> playersById = new LinkedHashMap<UUID,Player>();
+        Set<String> onlineNames = new HashSet<String>();
         Set<UUID> onlineIds = new HashSet<UUID>();
-        Set<String> desiredTeamNames = new HashSet<String>();
-        for (int index = 0; index < sorted.size(); index++) {
-            Player player = sorted.get(index);
-            onlineIds.add(player.getUniqueId());
-            String teamName = teamName(index);
-            desiredTeamNames.add(teamName);
-            applyTeam(player,teamName);
+        Set<Scoreboard> currentBoards = Collections.newSetFromMap(
+                new IdentityHashMap<Scoreboard,Boolean>());
+        List<RankedPlayer> rankedPlayers = new ArrayList<RankedPlayer>();
+        for (Player player : onlinePlayers) {
+            if (player == null) {
+                continue;
+            }
+            UUID playerId = player.getUniqueId();
+            playersById.put(playerId,player);
+            onlineIds.add(playerId);
+            onlineNames.add(player.getName());
+            Scoreboard board = scoreboardOf(player);
+            if (board != null) {
+                currentBoards.add(board);
+                viewerBoards.put(playerId,board);
+            }
+            rankedPlayers.add(new RankedPlayer(player.getName(),playerId,
+                    sortWeight(player,current.getSortSettings(),now)));
         }
-        removeOffline(onlineIds);
-        cleanupUnused(desiredTeamNames);
+        pruneViewerBoards(onlineIds);
+        cleanupUnusedBoards(currentBoards);
+
+        List<RankedPlayer> sortedRanks = sortRanks(rankedPlayers);
+        List<Player> sortedPlayers = new ArrayList<Player>();
+        for (RankedPlayer rank : sortedRanks) {
+            Player player = playersById.get(rank.getPlayerId());
+            if (player != null) {
+                sortedPlayers.add(player);
+            }
+        }
+        for (Scoreboard board : currentBoards) {
+            applyBoard(board,sortedPlayers,onlineNames);
+        }
     }
 
     public void remove(Player player) {
         if (player == null) {
             return;
         }
-        TeamAssignment assignment = assignments.remove(player.getUniqueId());
-        if (assignment == null) {
-            return;
-        }
-        Team team = mainScoreboard().getTeam(assignment.teamName);
-        if (team != null && team.hasEntry(assignment.playerName)) {
-            team.removeEntry(assignment.playerName);
+        Scoreboard board = viewerBoards.remove(player.getUniqueId());
+        if (board != null && !isUsedByOtherViewer(board,player.getUniqueId())) {
+            cleanupBoard(board);
         }
     }
 
     public void clearAll() {
-        Scoreboard scoreboard = mainScoreboard();
-        if (scoreboard == null) {
-            assignments.clear();
-            managedTeams.clear();
-            return;
+        Set<Scoreboard> boards = Collections.newSetFromMap(
+                new IdentityHashMap<Scoreboard,Boolean>());
+        boards.addAll(boardStates.keySet());
+        boards.addAll(viewerBoards.values());
+        Scoreboard main = mainScoreboard();
+        if (main != null) {
+            boards.add(main);
         }
-        for (TeamAssignment assignment : assignments.values()) {
-            Team team = scoreboard.getTeam(assignment.teamName);
-            if (team != null && team.hasEntry(assignment.playerName)) {
-                team.removeEntry(assignment.playerName);
+        try {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                Scoreboard board = scoreboardOf(player);
+                if (board != null) {
+                    boards.add(board);
+                }
             }
+        } catch (Exception ignored) {
+            //服务端关闭阶段无法枚举在线玩家时只清理已跟踪计分板
         }
-        assignments.clear();
-        for (String teamName : new ArrayList<String>(managedTeams)) {
-            Team team = scoreboard.getTeam(teamName);
-            if (team != null) {
-                team.unregister();
-            }
+        for (Scoreboard board : new ArrayList<Scoreboard>(boards)) {
+            cleanupBoard(board);
         }
-        managedTeams.clear();
+        viewerBoards.clear();
+        boardStates.clear();
     }
 
     public String getModeName() {
         return settings.getSortSettings().getMode().getConfigValue();
     }
 
-    private Comparator<Player> comparator(final TabSettings.SortSettings sortSettings) {
-        final long now = System.currentTimeMillis();
-        return new Comparator<Player>() {
+    private int sortWeight(Player player,TabSettings.SortSettings sortSettings,long now) {
+        if (sortSettings.getMode() == TabSettings.SortMode.PLAYER_NAME) {
+            return 0;
+        }
+        int permissionWeight = permissionWeight(player,sortSettings);
+        if (sortSettings.getMode() == TabSettings.SortMode.VIP) {
+            return compositeWeight(sortSettings,permissionWeight,
+                    effectiveVipLevel(integrations.getVip(player.getUniqueId()),now));
+        }
+        return permissionWeight;
+    }
+
+    static List<RankedPlayer> sortRanks(List<RankedPlayer> ranks) {
+        List<RankedPlayer> sorted = new ArrayList<RankedPlayer>(ranks);
+        Collections.sort(sorted,new Comparator<RankedPlayer>() {
             @Override
-            public int compare(Player first,Player second) {
-                int firstWeight = 0;
-                int secondWeight = 0;
-                if (sortSettings.getMode() == TabSettings.SortMode.PERMISSION) {
-                    firstWeight = permissionWeight(first,sortSettings);
-                    secondWeight = permissionWeight(second,sortSettings);
-                } else if (sortSettings.getMode() == TabSettings.SortMode.VIP) {
-                    firstWeight = compositeWeight(sortSettings,permissionWeight(first,sortSettings),
-                            effectiveVipLevel(integrations.getVip(first.getUniqueId()),now));
-                    secondWeight = compositeWeight(sortSettings,permissionWeight(second,sortSettings),
-                            effectiveVipLevel(integrations.getVip(second.getUniqueId()),now));
-                }
-                return compareRank(first.getName(),first.getUniqueId(),firstWeight,
-                        second.getName(),second.getUniqueId(),secondWeight);
+            public int compare(RankedPlayer first,RankedPlayer second) {
+                return compareRank(first.getName(),first.getPlayerId(),first.getWeight(),
+                        second.getName(),second.getPlayerId(),second.getWeight());
             }
-        };
+        });
+        return sorted;
     }
 
     static int compositeWeight(TabSettings.SortSettings sortSettings,int permissionWeight,
@@ -179,83 +204,173 @@ public final class SortService {
         }
         return best;
     }
-    private void applyTeam(Player player,String teamName) {
-        TeamAssignment currentAssignment = assignments.get(player.getUniqueId());
-        if (currentAssignment != null && teamName.equals(currentAssignment.teamName)) {
-            return;
-        }
-        Scoreboard scoreboard = mainScoreboard();
-        if (scoreboard == null) {
-            return;
-        }
-        Team target = scoreboard.getTeam(teamName);
-        if (target == null) {
-            try {
-                target = scoreboard.registerNewTeam(teamName);
-                target.setDisplayName(teamName);
-                managedTeams.add(teamName);
-            } catch (IllegalArgumentException e) {
-                logger.warn("创建 Tab 排序 Team 失败：" + teamName + " / " + e.getMessage());
-                return;
-            }
-        } else if (!managedTeams.contains(teamName)) {
-            logger.warn("Tab 排序 Team 名称已被占用：" + teamName);
-            return;
-        }
-        if (currentAssignment != null) {
-            Team oldTeam = scoreboard.getTeam(currentAssignment.teamName);
-            if (oldTeam != null && oldTeam.hasEntry(currentAssignment.playerName)) {
-                oldTeam.removeEntry(currentAssignment.playerName);
-            }
-        }
-        if (!target.hasEntry(player.getName())) {
-            target.addEntry(player.getName());
-        }
-        assignments.put(player.getUniqueId(),new TeamAssignment(teamName,player.getName()));
-    }
 
-    private void removeOffline(Set<UUID> onlineIds) {
-        Scoreboard scoreboard = mainScoreboard();
-        if (scoreboard == null) {
-            return;
+    private void applyBoard(Scoreboard board,List<Player> sortedPlayers,Set<String> onlineNames) {
+        BoardState state = boardStates.get(board);
+        if (state == null) {
+            state = new BoardState();
+            boardStates.put(board,state);
         }
-        Iterator<Map.Entry<UUID,TeamAssignment>> iterator = assignments.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<UUID,TeamAssignment> entry = iterator.next();
-            if (onlineIds.contains(entry.getKey())) {
+        List<String> sortedNames = new ArrayList<String>(sortedPlayers.size());
+        Set<String> protectedEntries = new HashSet<String>();
+        for (Player player : sortedPlayers) {
+            String playerName = player.getName();
+            sortedNames.add(playerName);
+            Team existing = board.getEntryTeam(playerName);
+            if (existing != null && !isManagedTeamName(existing.getName())) {
+                protectedEntries.add(playerName);
+            }
+        }
+        List<TeamPlacement> placements = buildPlacements(sortedNames,protectedEntries,TEAM_PREFIX);
+        Set<String> desiredTeamNames = new HashSet<String>();
+        for (TeamPlacement placement : placements) {
+            desiredTeamNames.add(placement.getTeamName());
+        }
+        for (Team team : new ArrayList<Team>(board.getTeams())) {
+            String teamName = team.getName();
+            if (!isManagedTeamName(teamName)) {
                 continue;
             }
-            TeamAssignment assignment = entry.getValue();
-            Team team = scoreboard.getTeam(assignment.teamName);
-            if (team != null && team.hasEntry(assignment.playerName)) {
-                team.removeEntry(assignment.playerName);
-            }
-            iterator.remove();
-        }
-    }
-
-    private void cleanupUnused(Set<String> desiredTeamNames) {
-        Scoreboard scoreboard = mainScoreboard();
-        if (scoreboard == null) {
-            managedTeams.clear();
-            return;
-        }
-        Iterator<String> iterator = managedTeams.iterator();
-        while (iterator.hasNext()) {
-            String teamName = iterator.next();
-            if (desiredTeamNames.contains(teamName)) {
-                continue;
-            }
-            Team team = scoreboard.getTeam(teamName);
-            if (team != null) {
+            if (!desiredTeamNames.contains(teamName)) {
+                state.managedTeams.remove(teamName);
                 team.unregister();
+                continue;
             }
-            iterator.remove();
+            state.managedTeams.add(teamName);
+            for (String entry : new ArrayList<String>(team.getEntries())) {
+                if (!onlineNames.contains(entry)) {
+                    team.removeEntry(entry);
+                }
+            }
+        }
+        for (TeamPlacement placement : placements) {
+            String playerName = placement.getPlayerName();
+            String teamName = placement.getTeamName();
+            Team existing = board.getEntryTeam(playerName);
+            if (existing != null && !isManagedTeamName(existing.getName())) {
+                continue;
+            }
+            Team target = board.getTeam(teamName);
+            if (target == null) {
+                try {
+                    target = board.registerNewTeam(teamName);
+                } catch (IllegalArgumentException e) {
+                    logger.warn("创建 Tab 排序 Team 失败：" + teamName + " / " + e.getMessage());
+                    continue;
+                }
+            } else if (!isManagedTeamName(target.getName())) {
+                continue;
+            }
+            if (existing != null && !existing.getName().equals(teamName)
+                    && isManagedTeamName(existing.getName())) {
+                existing.removeEntry(playerName);
+            }
+            if (!target.hasEntry(playerName)) {
+                target.addEntry(playerName);
+            }
+            state.managedTeams.add(teamName);
         }
     }
 
-    private String teamName(int index) {
-        return teamPrefix + String.format(Locale.ROOT,"%08d",index);
+    static List<TeamPlacement> buildPlacements(List<String> sortedPlayerNames,
+                                               Set<String> protectedEntries,String teamPrefix) {
+        List<TeamPlacement> placements = new ArrayList<TeamPlacement>();
+        if (sortedPlayerNames == null || sortedPlayerNames.isEmpty()) {
+            return placements;
+        }
+        Set<String> placed = new HashSet<String>();
+        for (int index = 0; index < sortedPlayerNames.size(); index++) {
+            String playerName = sortedPlayerNames.get(index);
+            if (playerName == null || playerName.isEmpty()
+                    || (protectedEntries != null && protectedEntries.contains(playerName))
+                    || !placed.add(playerName)) {
+                continue;
+            }
+            placements.add(new TeamPlacement(teamName(teamPrefix,index),playerName));
+        }
+        return placements;
+    }
+
+    static String teamName(String teamPrefix,int index) {
+        return teamPrefix + String.format(Locale.ROOT,"%09d",index);
+    }
+
+    static boolean isManagedTeamName(String teamName) {
+        if (teamName == null || !teamName.startsWith(TEAM_PREFIX)
+                || teamName.length() != TEAM_PREFIX.length() + 9) {
+            return false;
+        }
+        for (int index = TEAM_PREFIX.length(); index < teamName.length(); index++) {
+            char current = teamName.charAt(index);
+            if (current < '0' || current > '9') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void pruneViewerBoards(Set<UUID> onlineIds) {
+        Iterator<Map.Entry<UUID,Scoreboard>> iterator = viewerBoards.entrySet().iterator();
+        while (iterator.hasNext()) {
+            if (!onlineIds.contains(iterator.next().getKey())) {
+                iterator.remove();
+            }
+        }
+    }
+
+    private void cleanupUnusedBoards(Set<Scoreboard> currentBoards) {
+        List<Scoreboard> stale = new ArrayList<Scoreboard>();
+        for (Scoreboard board : boardStates.keySet()) {
+            if (!currentBoards.contains(board)) {
+                stale.add(board);
+            }
+        }
+        for (Scoreboard board : stale) {
+            cleanupBoard(board);
+        }
+    }
+
+    private void cleanupBoard(Scoreboard board) {
+        if (board == null) {
+            return;
+        }
+        try {
+            for (Team team : new ArrayList<Team>(board.getTeams())) {
+                if (isManagedTeamName(team.getName())) {
+                    team.unregister();
+                }
+            }
+        } catch (Exception e) {
+            logger.warn("清理 Tab 排序 Team 失败：" + e.getMessage());
+        } finally {
+            boardStates.remove(board);
+        }
+    }
+
+    private boolean isUsedByOtherViewer(Scoreboard board,UUID playerId) {
+        try {
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                if (online == null || online.getUniqueId().equals(playerId)) {
+                    continue;
+                }
+                if (scoreboardOf(online) == board) {
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {
+            //服务端关闭阶段无法确认共享关系时保留计分板，由 clearAll 统一清理
+            return true;
+        }
+        return false;
+    }
+
+    private Scoreboard scoreboardOf(Player player) {
+        try {
+            return player.getScoreboard();
+        } catch (Exception e) {
+            logger.warn("读取玩家当前计分板失败：" + player.getName() + " / " + e.getMessage());
+            return null;
+        }
     }
 
     private Scoreboard mainScoreboard() {
@@ -266,13 +381,49 @@ public final class SortService {
         }
     }
 
-    private static final class TeamAssignment {
+    static final class RankedPlayer {
+        private final String name;
+        private final UUID playerId;
+        private final int weight;
+
+        RankedPlayer(String name,UUID playerId,int weight) {
+            this.name = name;
+            this.playerId = playerId;
+            this.weight = weight;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public UUID getPlayerId() {
+            return playerId;
+        }
+
+        public int getWeight() {
+            return weight;
+        }
+    }
+
+    static final class TeamPlacement {
         private final String teamName;
         private final String playerName;
 
-        private TeamAssignment(String teamName,String playerName) {
+        TeamPlacement(String teamName,String playerName) {
             this.teamName = teamName;
             this.playerName = playerName;
         }
+
+        public String getTeamName() {
+            return teamName;
+        }
+
+        public String getPlayerName() {
+            return playerName;
+        }
+    }
+
+    private static final class BoardState {
+        private final Set<String> managedTeams = new HashSet<String>();
     }
 }
