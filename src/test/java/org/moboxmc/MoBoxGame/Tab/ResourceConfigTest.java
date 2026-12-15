@@ -73,6 +73,15 @@ public class ResourceConfigTest {
         assertFalse(defaultTabText.contains("{date}"));
         assertFalse(defaultTabText.contains("{time}"));
         assertFalse(defaultTabText.contains("{ping}"));
+        assertEquals("vip",config.getString("sort.mode",""));
+        assertEquals(1000,Integer.parseInt(String.valueOf(config.getSection("sort.permission-weights")
+                .asMap().get("moboxgame.tab.sort.owner"))));
+        assertEquals(900,Integer.parseInt(String.valueOf(config.getSection("sort.permission-weights")
+                .asMap().get("moboxgame.tab.sort.admin"))));
+        assertEquals(600,config.getInt("sort.vip-level-weights.6",-1));
+        assertEquals(100,config.getInt("sort.vip-level-weights.1",-1));
+        assertFalse(config.getSection("sort.permission-weights").asMap()
+                .containsKey("moboxgame.tab.sort.vip"));
         assertTrue(config.getBoolean("placeholders.online-counts.enabled",false));
         assertEquals(5,config.getInt("placeholders.online-counts.refresh-interval-seconds",-1));
         assertTrue(config.getStringList("placeholders.online-counts.lobby-servers").isEmpty());

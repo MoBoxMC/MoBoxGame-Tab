@@ -52,7 +52,7 @@ public final class TabService {
         this.integrations = new IntegrationManager(plugin,logger,settings);
         this.onlineCounts = new BungeeOnlineService(plugin,logger,settings.getOnlineCountSettings());
         this.placeholders = new PlaceholderService(lib,logger,integrations,onlineCounts,settings);
-        this.sortService = new SortService(logger,settings);
+        this.sortService = new SortService(logger,settings,integrations);
         this.visibilityService = new VisibilityService(settings.isDefaultEnabled());
         this.packetSender = new PacketSender(logger);
         this.lastPlayerListNames = new LinkedHashMap<UUID,String>();

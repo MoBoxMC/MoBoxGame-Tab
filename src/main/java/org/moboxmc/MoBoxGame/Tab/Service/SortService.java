@@ -6,6 +6,8 @@ import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 import org.moboxmc.MoBoxGame.Lib.Platform.LibLogger;
 import org.moboxmc.MoBoxGame.Tab.Config.TabSettings;
+import org.moboxmc.MoBoxGame.Tab.Integration.IntegrationManager;
+import org.moboxmc.MoBoxGame.Tab.Integration.VipApiHook;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -27,16 +29,21 @@ import java.util.UUID;
  */
 public final class SortService {
     private final LibLogger logger;
+    private final IntegrationManager integrations;
     private final String teamPrefix;
     private final Map<UUID,TeamAssignment> assignments;
     private final Set<String> managedTeams;
     private volatile TabSettings settings;
 
-    public SortService(LibLogger logger,TabSettings settings) {
+    public SortService(LibLogger logger,TabSettings settings,IntegrationManager integrations) {
         if (logger == null) {
             throw new IllegalArgumentException("日志接口不能为空");
         }
+        if (integrations == null) {
+            throw new IllegalArgumentException("IntegrationManager 不能为空");
+        }
         this.logger = logger;
+        this.integrations = integrations;
         this.settings = settings;
         this.assignments = new LinkedHashMap<UUID,TeamAssignment>();
         this.managedTeams = new HashSet<String>();
@@ -114,23 +121,53 @@ public final class SortService {
     }
 
     private Comparator<Player> comparator(final TabSettings.SortSettings sortSettings) {
+        final long now = System.currentTimeMillis();
         return new Comparator<Player>() {
             @Override
             public int compare(Player first,Player second) {
+                int firstWeight = 0;
+                int secondWeight = 0;
                 if (sortSettings.getMode() == TabSettings.SortMode.PERMISSION) {
-                    int firstWeight = permissionWeight(first,sortSettings);
-                    int secondWeight = permissionWeight(second,sortSettings);
-                    if (firstWeight != secondWeight) {
-                        return firstWeight > secondWeight ? -1 : 1;
-                    }
+                    firstWeight = permissionWeight(first,sortSettings);
+                    secondWeight = permissionWeight(second,sortSettings);
+                } else if (sortSettings.getMode() == TabSettings.SortMode.VIP) {
+                    firstWeight = compositeWeight(sortSettings,permissionWeight(first,sortSettings),
+                            effectiveVipLevel(integrations.getVip(first.getUniqueId()),now));
+                    secondWeight = compositeWeight(sortSettings,permissionWeight(second,sortSettings),
+                            effectiveVipLevel(integrations.getVip(second.getUniqueId()),now));
                 }
-                int nameResult = first.getName().compareToIgnoreCase(second.getName());
-                if (nameResult != 0) {
-                    return nameResult;
-                }
-                return first.getUniqueId().toString().compareTo(second.getUniqueId().toString());
+                return compareRank(first.getName(),first.getUniqueId(),firstWeight,
+                        second.getName(),second.getUniqueId(),secondWeight);
             }
         };
+    }
+
+    static int compositeWeight(TabSettings.SortSettings sortSettings,int permissionWeight,
+                               int vipLevel) {
+        int vipWeight = 0;
+        if (vipLevel > 0) {
+            Integer configured = sortSettings.getVipLevelWeights().get(Integer.valueOf(vipLevel));
+            if (configured != null) {
+                vipWeight = configured.intValue();
+            }
+        }
+        return permissionWeight + vipWeight;
+    }
+
+    static int effectiveVipLevel(VipApiHook.VipValue vip,long now) {
+        return vip != null && vip.isActive(now) ? vip.getLevel() : 0;
+    }
+
+    static int compareRank(String firstName,UUID firstId,int firstWeight,
+                           String secondName,UUID secondId,int secondWeight) {
+        if (firstWeight != secondWeight) {
+            return firstWeight > secondWeight ? -1 : 1;
+        }
+        int nameResult = firstName.compareToIgnoreCase(secondName);
+        if (nameResult != 0) {
+            return nameResult;
+        }
+        return firstId.toString().compareTo(secondId.toString());
     }
 
     private int permissionWeight(Player player,TabSettings.SortSettings sortSettings) {
@@ -142,7 +179,6 @@ public final class SortService {
         }
         return best;
     }
-
     private void applyTeam(Player player,String teamName) {
         TeamAssignment currentAssignment = assignments.get(player.getUniqueId());
         if (currentAssignment != null && teamName.equals(currentAssignment.teamName)) {

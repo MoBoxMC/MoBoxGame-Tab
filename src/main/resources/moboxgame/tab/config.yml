@@ -80,19 +80,34 @@ player-list:
 sort:
   # 排序模式：
   #   player-name  按玩家名升序
-  #   permission   按 permission-weights 权重从高到低，同权重按玩家名升序
+  #   permission   只按 permission-weights 排序
+  #   vip          合成业务权限权重与当前 VIP 等级权重排序（推荐）
   #   none         不排序，并清理本插件创建的排序 Team
-  mode: permission
+  # vip 模式下排序权重 = 最高权限权重 + 当前生效 VIP 等级权重。
+  # 同权重按玩家名升序，同名再按 UUID 稳定排序。
+  mode: vip
 
-  # 玩家没有命中任何 permission-weights 时的权重。
+  # 玩家没有命中任何 permission-weights 时的业务权限权重。
   default-weight: 0
 
-  # 权限排序权重。键是权限节点，值是整数权重；数值越大越靠前。
+  # 业务权限权重。键是权限节点，值是整数权重；数值越大越靠前。
   # 这些节点可以由 LuckPerms 授予，不要求出现在 plugin.yml 中。
+  # 头衔、身份、VIP 档位不使用权限节点，避免把展示字段当成业务权限。
+  # 默认确保 owner/admin 高于普通 VIP。
   permission-weights:
     moboxgame.tab.sort.owner: 1000
     moboxgame.tab.sort.admin: 900
-    moboxgame.tab.sort.vip: 500
+
+  # VIP 等级排序权重，只允许 1-6 级。
+  # 会与上面的业务权限权重相加；非 VIP、已过期或 VIP API 未加载时按 0 计算。
+  # 默认普通玩家 0，VIP1 100 ... VIP6 600，因此 owner/admin 不会被普通 VIP 挤掉。
+  vip-level-weights:
+    6: 600
+    5: 500
+    4: 400
+    3: 300
+    2: 200
+    1: 100
 
 # 时间、日期和数字格式。
 format:

@@ -249,15 +249,18 @@ public final class TabSettings {
         private final SortMode mode;
         private final int defaultWeight;
         private final Map<String,Integer> permissionWeights;
+        private final Map<Integer,Integer> vipLevelWeights;
 
-        private SortSettings(SortMode mode,int defaultWeight,Map<String,Integer> permissionWeights) {
+        private SortSettings(SortMode mode,int defaultWeight,Map<String,Integer> permissionWeights,
+                             Map<Integer,Integer> vipLevelWeights) {
             this.mode = mode;
             this.defaultWeight = defaultWeight;
             this.permissionWeights = permissionWeights;
+            this.vipLevelWeights = vipLevelWeights;
         }
 
         private static SortSettings load(Config config) {
-            String rawMode = config.getString("sort.mode","permission");
+            String rawMode = config.getString("sort.mode","vip");
             SortMode mode = SortMode.parse(rawMode);
             int defaultWeight = config.getInt("sort.default-weight",0);
             Map<String,Integer> weights = new LinkedHashMap<String,Integer>();
@@ -268,13 +271,41 @@ public final class TabSettings {
                     weights.put(entry.getKey(),weight);
                 }
             }
+            Map<Integer,Integer> vipWeights = new LinkedHashMap<Integer,Integer>();
+            Map<String,Object> vipValues = config.getSection("sort.vip-level-weights").asMap();
+            if (vipValues.isEmpty()) {
+                putDefaultVipWeights(vipWeights);
+            } else {
+                for (Map.Entry<String,Object> entry : vipValues.entrySet()) {
+                    Integer level = asInteger(entry.getKey());
+                    Integer weight = asInteger(entry.getValue());
+                    if (level == null || level.intValue() < 1 || level.intValue() > 6) {
+                        throw new IllegalArgumentException("sort.vip-level-weights 只允许 1-6 级");
+                    }
+                    if (weight == null || weight.intValue() < 0) {
+                        throw new IllegalArgumentException(
+                                "sort.vip-level-weights." + level + " 必须是非负整数");
+                    }
+                    vipWeights.put(level,weight);
+                }
+            }
             return new SortSettings(mode,defaultWeight,
-                    Collections.unmodifiableMap(new LinkedHashMap<String,Integer>(weights)));
+                    Collections.unmodifiableMap(new LinkedHashMap<String,Integer>(weights)),
+                    Collections.unmodifiableMap(new LinkedHashMap<Integer,Integer>(vipWeights)));
+        }
+
+        private static void putDefaultVipWeights(Map<Integer,Integer> weights) {
+            weights.put(Integer.valueOf(1),Integer.valueOf(100));
+            weights.put(Integer.valueOf(2),Integer.valueOf(200));
+            weights.put(Integer.valueOf(3),Integer.valueOf(300));
+            weights.put(Integer.valueOf(4),Integer.valueOf(400));
+            weights.put(Integer.valueOf(5),Integer.valueOf(500));
+            weights.put(Integer.valueOf(6),Integer.valueOf(600));
         }
 
         private static Integer asInteger(Object value) {
             if (value instanceof Number) {
-                return ((Number) value).intValue();
+                return Integer.valueOf(((Number) value).intValue());
             }
             if (value != null) {
                 try {
@@ -297,14 +328,18 @@ public final class TabSettings {
         public Map<String,Integer> getPermissionWeights() {
             return permissionWeights;
         }
-    }
 
+        public Map<Integer,Integer> getVipLevelWeights() {
+            return vipLevelWeights;
+        }
+    }
     /**
      * 排序模式。
      */
     public enum SortMode {
         PLAYER_NAME("player-name"),
         PERMISSION("permission"),
+        VIP("vip"),
         NONE("none");
 
         private final String configValue;
@@ -318,13 +353,13 @@ public final class TabSettings {
         }
 
         public static SortMode parse(String value) {
-            String normalized = value == null ? "permission" : value.trim().toLowerCase(Locale.ROOT);
+            String normalized = value == null ? "vip" : value.trim().toLowerCase(Locale.ROOT);
             for (SortMode mode : values()) {
                 if (mode.configValue.equals(normalized)) {
                     return mode;
                 }
             }
-            throw new IllegalArgumentException("sort.mode 只允许 player-name、permission 或 none");
+            throw new IllegalArgumentException("sort.mode 只允许 player-name、permission、vip 或 none");
         }
     }
 

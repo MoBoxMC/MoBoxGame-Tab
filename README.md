@@ -10,7 +10,7 @@ MoBoxGame 系列 Spigot 通用 Tab 列表插件，为大堂服、小游戏服和
 - 支持颜色代码、内置占位符与 PlaceholderAPI 变量。
 - 支持 BungeeCord 大厅在线与全服在线人数缓存。
 - 玩家列表名称默认显示头衔、`Lv.`、玩家名和绿色延迟；Title 缺失时自动隐藏头衔。
-- 支持按玩家名排序、按权限权重排序或关闭排序。
+- 支持按玩家名、业务权限或 VIP 等级合成权重排序，也支持关闭排序。
 - 支持 `/tab toggle` 个人显示开关，以及管理员热重载和状态查看。
 - 可选读取 MoBoxGame-Title、MoBoxGame-Points、MoBoxGame-Level、MoBoxGame-VIP、LuckPerms 与 PlaceholderAPI。
 - 可选插件缺失或读取失败时使用配置默认值，不影响插件启动。
@@ -82,9 +82,10 @@ plugins/
 | `player-list.enabled` | 是否改写玩家列表名称 |
 | `player-list.name-format` | 玩家列表名称模板 |
 | `player-list.max-visible-length` | 名称最多可见字符数，范围 1-64，默认 40 |
-| `sort.mode` | `player-name`、`permission` 或 `none` |
+| `sort.mode` | `player-name`、`permission`、`vip` 或 `none`，默认 `vip` |
 | `sort.default-weight` | 权限排序的默认权重 |
-| `sort.permission-weights` | 权限节点与排序权重 |
+| `sort.permission-weights` | owner/admin 等业务权限权重 |
+| `sort.vip-level-weights` | VIP 1-6 等级排序权重 |
 | `format` | 时间、日期、VIP 到期时间、点券和 TPS 格式 |
 | `placeholders.online-counts` | BungeeCord 大厅在线与全服在线查询 |
 | `defaults` | 未知或不可用占位符的回退值 |
@@ -205,18 +206,37 @@ placeholders:
 
 ### 排序
 
+默认使用 VIP 排序：
+
 ```yaml
 sort:
-  mode: permission
+  mode: vip
   default-weight: 0
   permission-weights:
     moboxgame.tab.sort.owner: 1000
     moboxgame.tab.sort.admin: 900
-    moboxgame.tab.sort.vip: 500
+  vip-level-weights:
+    6: 600
+    5: 500
+    4: 400
+    3: 300
+    2: 200
+    1: 100
 ```
 
-- `player-name`：按玩家名升序。
-- `permission`：按权限权重从高到低，同权重按玩家名升序。
+`vip` 模式下：
+
+```text
+最终排序权重 = 最高业务权限权重 + 当前生效 VIP 等级权重
+```
+
+- 最高权重优先，同权重按玩家名升序，同名再按 UUID 稳定排序。
+- owner/admin 使用业务权限权重，普通 VIP6 只有 600，因此不会被普通 VIP 挤到后面。
+- 非 VIP、VIP 已过期、VIP API 未安装或尚未加载时，等级权重按 0 计算，继续按业务权限和名称排序。
+- VIP 等级只从 MoBoxGame-VIP 缓存读取，不新增按档位权限节点。
+- 头衔和 Hunter 身份字段不参与排序，不把展示字段当作业务权限。
+- `player-name`：只按玩家名升序。
+- `permission`：只按业务权限权重排序。
 - `none`：不排序，并清理本插件创建的排序 Team。
 
 `sort.permission-weights` 中的节点由 LuckPerms 授予即可，不要求出现在 `plugin.yml`。
@@ -369,6 +389,9 @@ defaults:
 
 确认 `sort.mode` 不是 `none`。使用 `permission` 模式时，还需要确认玩家已经通过 LuckPerms 获得 `sort.permission-weights` 中配置的权限节点。
 
+### VIP 排序没有生效
+
+确认 `sort.mode` 为 `vip`，MoBoxGame-VIP 已安装并启用，且玩家 VIP 尚未过期。执行 `/tab status` 可以查看当前排序模式。VIP 缓存更新后，下一次 Tab 刷新会应用等级权重。
 ### 和其他 Tab 插件冲突
 
 其他 Tab 插件也会修改玩家名称、玩家信息或排序 Team。请只保留一个负责 Tab 名称与排序的插件，避免互相覆盖。

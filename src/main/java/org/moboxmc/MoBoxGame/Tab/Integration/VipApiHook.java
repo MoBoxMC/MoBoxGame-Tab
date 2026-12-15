@@ -94,7 +94,7 @@ public final class VipApiHook {
         private final int level;
         private final long expiresAt;
 
-        private VipValue(boolean active,String label,int level,long expiresAt) {
+        public VipValue(boolean active,String label,int level,long expiresAt) {
             this.active = active;
             this.label = label;
             this.level = level;
@@ -102,7 +102,11 @@ public final class VipApiHook {
         }
 
         public boolean isActive() {
-            return active;
+            return isActive(System.currentTimeMillis());
+        }
+
+        public boolean isActive(long now) {
+            return active && level > 0 && expiresAt > now;
         }
 
         public String getLabel() {

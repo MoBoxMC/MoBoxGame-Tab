@@ -27,9 +27,15 @@ public class TabSettingsTest {
         assertEquals(20,settings.getUpdateIntervalTicks());
         assertEquals(1,settings.getHeaderLines().size());
         assertEquals(3,settings.getFooterLines().size());
-        assertEquals(TabSettings.SortMode.PERMISSION,settings.getSortSettings().getMode());
+        assertEquals(TabSettings.SortMode.VIP,settings.getSortSettings().getMode());
         assertEquals(1000,settings.getSortSettings().getPermissionWeights().get(
                 "moboxgame.tab.sort.owner").intValue());
+        assertEquals(900,settings.getSortSettings().getPermissionWeights().get(
+                "moboxgame.tab.sort.admin").intValue());
+        assertEquals(600,settings.getSortSettings().getVipLevelWeights().get(
+                Integer.valueOf(6)).intValue());
+        assertEquals(100,settings.getSortSettings().getVipLevelWeights().get(
+                Integer.valueOf(1)).intValue());
         assertTrue(settings.isPlayerNameEnabled());
         assertEquals("{title_colored}&7[&aLv.{level}&7] &f{player} &a{ping}ms",
                 settings.getPlayerNameFormat());
@@ -87,11 +93,16 @@ public class TabSettingsTest {
     }
     @Test(expected = IllegalArgumentException.class)
     public void invalidSortModeIsRejected() throws Exception {
-        String source = read("moboxgame/tab/config.yml").replace("mode: permission",
+        String source = read("moboxgame/tab/config.yml").replace("mode: vip",
                 "mode: unsupported");
         TabSettings.load(tempConfig(source));
     }
 
+    @Test(expected = IllegalArgumentException.class)
+    public void invalidVipLevelWeightIsRejected() throws Exception {
+        String source = read("moboxgame/tab/config.yml").replace("    6: 600","    7: 600");
+        TabSettings.load(tempConfig(source));
+    }
     @Test(expected = IllegalArgumentException.class)
     public void moreThanThreeHeaderLinesIsRejected() throws Exception {
         String source = read("moboxgame/tab/config.yml").replace("max-header-lines: 3",
