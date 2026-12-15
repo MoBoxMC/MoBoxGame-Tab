@@ -20,7 +20,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * VIP 合成排序逻辑测试。
+ * 排序、VIP 合成权重与托管 Team 规则测试。
  */
 public class SortServiceTest {
     @Test
@@ -102,12 +102,26 @@ public class SortServiceTest {
     }
 
     @Test
-    public void managedTeamPatternIsStrictForThirdPartySafety() {
+    public void managedTeamPatternRecognizesCurrentAndLegacyFormats() {
         assertTrue(SortService.isManagedTeamName("tbtab000000000"));
+        assertTrue(SortService.isManagedTeamName("tbaadcd000000000"));
+        assertTrue(SortService.isManagedTeamName("tbabcdef01234567"));
+        assertTrue(SortService.isManagedTeamName("tb00000000000000"));
+        assertTrue(SortService.teamName(SortService.TEAM_PREFIX,123).length() <= 16);
+    }
+
+    @Test
+    public void managedTeamPatternDoesNotTouchSidebarOrThirdPartyTeams() {
+        assertFalse(SortService.isManagedTeamName("mbsl000000000000"));
+        assertFalse(SortService.isManagedTeamName("mbslabcd12345678"));
         assertFalse(SortService.isManagedTeamName("sidebar000000000"));
         assertFalse(SortService.isManagedTeamName("tbtab00000000"));
         assertFalse(SortService.isManagedTeamName("tbtab00000000x"));
-        assertTrue(SortService.teamName(SortService.TEAM_PREFIX,123).length() <= 16);
+        assertFalse(SortService.isManagedTeamName("tbaadcd00000000"));
+        assertFalse(SortService.isManagedTeamName("tbaadcd0000000000"));
+        assertFalse(SortService.isManagedTeamName("tbaadcg000000000"));
+        assertFalse(SortService.isManagedTeamName("tbaadcd00000000a"));
+        assertFalse(SortService.isManagedTeamName(null));
     }
     private TabSettings settings() throws Exception {
         URL url = getClass().getClassLoader().getResource("moboxgame/tab/config.yml");

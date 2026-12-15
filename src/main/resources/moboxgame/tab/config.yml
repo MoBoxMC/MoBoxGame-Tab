@@ -76,7 +76,7 @@ player-list:
 
 # 玩家列表排序。
 # 使用每个查看者当前计分板（包括 Sidebar 独立计分板）中的 tbtab Team 控制顺序。
-# 只管理 tbtab 前缀 Team，不覆盖第三方 Objective、分数或 Team。
+# 只管理 tbtab 及旧版 tb+6位十六进制+8位序号的托管 Team，不覆盖第三方 Objective、分数或 Team。
 # 玩家切换计分板后会在下一次刷新自动迁移；不要同时安装其他 Tab 排序插件。
 sort:
   # 排序模式：

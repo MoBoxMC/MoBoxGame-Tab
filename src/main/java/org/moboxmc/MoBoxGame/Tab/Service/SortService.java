@@ -25,10 +25,14 @@ import java.util.UUID;
 /**
  * 使用每个查看者当前计分板上的 Team 名控制 1.8 玩家列表顺序。
  *
- * 只创建和清理 tbtab 前缀的托管 Team，不修改第三方 Objective、分数或 Team。
+ * 只创建和清理 tbtab 前缀及旧版 tb+6位十六进制+8位序号的托管 Team，
+ * 不修改第三方 Objective、分数或 Team。
  */
 public final class SortService {
     static final String TEAM_PREFIX = "tbtab";
+    private static final String LEGACY_TEAM_PREFIX = "tb";
+    private static final int LEGACY_HEX_LENGTH = 6;
+    private static final int LEGACY_SEQUENCE_LENGTH = 8;
 
     private final LibLogger logger;
     private final IntegrationManager integrations;
@@ -89,6 +93,7 @@ public final class SortService {
         }
         pruneViewerBoards(onlineIds);
         cleanupUnusedBoards(currentBoards);
+        cleanupUnusedMainBoard(currentBoards);
 
         List<RankedPlayer> sortedRanks = sortRanks(rankedPlayers);
         List<Player> sortedPlayers = new ArrayList<Player>();
@@ -296,17 +301,46 @@ public final class SortService {
     }
 
     static boolean isManagedTeamName(String teamName) {
+        return isCurrentManagedTeamName(teamName) || isLegacyManagedTeamName(teamName);
+    }
+
+    private static boolean isCurrentManagedTeamName(String teamName) {
         if (teamName == null || !teamName.startsWith(TEAM_PREFIX)
                 || teamName.length() != TEAM_PREFIX.length() + 9) {
             return false;
         }
         for (int index = TEAM_PREFIX.length(); index < teamName.length(); index++) {
-            char current = teamName.charAt(index);
-            if (current < '0' || current > '9') {
+            if (!isAsciiDigit(teamName.charAt(index))) {
                 return false;
             }
         }
         return true;
+    }
+
+    private static boolean isLegacyManagedTeamName(String teamName) {
+        if (teamName == null
+                || teamName.length() != 2 + LEGACY_HEX_LENGTH + LEGACY_SEQUENCE_LENGTH
+                || !teamName.startsWith(LEGACY_TEAM_PREFIX)) {
+            return false;
+        }
+        int hexStart = LEGACY_TEAM_PREFIX.length();
+        int sequenceStart = hexStart + LEGACY_HEX_LENGTH;
+        for (int index = hexStart; index < sequenceStart; index++) {
+            char current = teamName.charAt(index);
+            if (!isAsciiDigit(current) && (current < 'a' || current > 'f')) {
+                return false;
+            }
+        }
+        for (int index = sequenceStart; index < teamName.length(); index++) {
+            if (!isAsciiDigit(teamName.charAt(index))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isAsciiDigit(char current) {
+        return current >= '0' && current <= '9';
     }
 
     private void pruneViewerBoards(Set<UUID> onlineIds) {
@@ -327,6 +361,14 @@ public final class SortService {
         }
         for (Scoreboard board : stale) {
             cleanupBoard(board);
+        }
+    }
+
+    private void cleanupUnusedMainBoard(Set<Scoreboard> currentBoards) {
+        Scoreboard main = mainScoreboard();
+        if (main != null && !currentBoards.contains(main)) {
+            //主计分板可能保留旧版 Team；没有查看者使用时一并清理
+            cleanupBoard(main);
         }
     }
 
