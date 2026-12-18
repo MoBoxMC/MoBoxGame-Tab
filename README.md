@@ -6,7 +6,7 @@ MoBoxGame 系列 Spigot 通用 Tab 列表插件，为大堂服、小游戏服和
 
 - 标题与底部全部由配置维护，默认每 20 tick 刷新一次。
 - 默认四行布局：一行标题 + 三行底部。
-- 兼容 Spigot 1.8.8，并通过 ViaVersion 兼容上游现代客户端。
+- 兼容 Spigot/Paper 1.8.8 与 Paper 26.3；1.8.8 可通过 ViaVersion 兼容上游现代客户端。
 - 支持颜色代码、内置占位符与 PlaceholderAPI 变量。
 - 支持 BungeeCord 大厅在线与全服在线人数缓存。
 - 玩家列表名称默认显示头衔、`Lv.`、玩家名和绿色延迟；Title 缺失时自动隐藏头衔。
@@ -20,8 +20,8 @@ MoBoxGame 系列 Spigot 通用 Tab 列表插件，为大堂服、小游戏服和
 
 ### 环境要求
 
-- Spigot 或 Paper 1.8.8
-- Java 8
+- Spigot 或 Paper 1.8.8（Java 8）
+- 或 Paper 26.3（运行环境按服务端要求准备 Java；插件本身仍按 Java 8 编译）
 - 必需插件 `MoBoxGame-Lib-Spigot`
 - 可选插件 `MoBoxGame-Title`、`MoBoxGame-Points`、`MoBoxGame-Level`、`MoBoxGame-VIP`、`LuckPerms`、`PlaceholderAPI`
 
@@ -352,11 +352,12 @@ defaults:
 
 ## 兼容性
 
-- 服务端基线：Spigot 1.8.8。
-- 编译与运行基线：Java 8。
-- 支持 Paper 1.8.8。
+- 支持 Spigot/Paper 1.8.8 与 Paper 26.3。
+- 插件源码与 JAR 字节码目标为 Java 8；Paper 26.3 按服务端要求使用对应的 Java 运行环境。
+- 首次有玩家进入后，控制台会输出 `MoBoxGame-Tab 数据包通道` 日志，写明当前服务端、标题/底部和玩家信息通道；无法适配时输出 `MoBoxGame-Tab 数据包通道降级` 警告，并安全跳过对应能力。
 - 全服在线使用 BungeeCord `PlayerCount`，需要后端通过 BungeeCord 连接。
-- 客户端版本由 ViaVersion、ViaBackwards 和目标服务器共同决定。
+- 1.8.8 客户端兼容由 ViaVersion 处理；Paper 26.3 的旧客户端兼容由服务端与 ViaBackwards 配置决定。
+- 玩家列表排序使用标准 Scoreboard Team，支持 Sidebar 独立计分板，并会清理旧版托管 Team。
 - 可选安装 MoBoxGame-Title、MoBoxGame-Points、MoBoxGame-Level、MoBoxGame-VIP、LuckPerms、PlaceholderAPI。
 - 不需要 MySQL，不使用 Redis。
 
@@ -369,7 +370,13 @@ defaults:
 1. `MoBoxGame-Lib` 是否已安装并启用。
 2. `plugins/MoBoxGame-Lib/config.yml` 中的 `server-id` 是否正确。
 3. 玩家是否执行过 `/tab toggle` 关闭了显示。
-4. 控制台是否有数据包、配置读取或 Team 冲突错误。
+4. 首次有玩家进入后，控制台是否输出 `MoBoxGame-Tab 数据包通道` 或 `MoBoxGame-Tab 数据包通道降级` 日志；1.8.8 正常应使用 1.8.8 NMS 通道，Paper 26.3 正常应显示 Paper 现代服务端以及已选用的页眉页脚、玩家信息通道。
+
+### 页眉页脚没有显示
+
+1. 确认服务端为支持的 Spigot/Paper 1.8.8 或 Paper 26.3，并使用包含 26.3 兼容修复的 JAR。
+2. 首次有玩家进入后，查看控制台 `MoBoxGame-Tab 数据包通道` 日志。Paper 26.3 正常应显示 `Paper 现代服务端`、`Paper setPlayerListHeaderFooter API` 和 `26.3 NMS ClientboundPlayerInfoUpdatePacket`。
+3. 若出现 `MoBoxGame-Tab 数据包通道降级`，按日志列出的缺失字段或 API 检查服务端构建版本并反馈日志；该情况下插件仍会继续处理占位符、玩家列表名称与原有配置。
 
 ### `{title_colored}` 为空
 
